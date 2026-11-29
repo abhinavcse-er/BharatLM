@@ -51,3 +51,19 @@ def test_prepare_rejects_single_unique_document(tmp_path):
     _write_source(tmp_path, "b.txt", "same " * 40)
     with pytest.raises(ValueError, match="two unique source documents"):
         prepare(raw, manifest, tmp_path / "out")
+
+
+def test_sample_mode_is_explicitly_not_training_data(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "a.txt").write_text("alpha " * 40, encoding="utf-8")
+    (raw / "b.txt").write_text("bravo " * 40, encoding="utf-8")
+    manifest = tmp_path / "sources.json"
+    manifest.write_text(json.dumps({"sources": []}), encoding="utf-8")
+
+    report = prepare(raw, manifest, tmp_path / "out", sample_mode=True)
+
+    assert report["status"] == "sample_only_not_for_training"
+    assert report["sample_mode"] is True
+    assert report["licenses"] == []
+    assert "not licensed" in report["warning"]
