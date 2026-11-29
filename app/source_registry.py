@@ -74,12 +74,11 @@ def load_source_registry(path: str | Path | None = None) -> tuple[OfficialSource
         if not isinstance(item, dict):
             raise SourceRegistryError("Each source entry must be an object")
 
-        required = (
+        required_text = (
             "id", "name", "authority", "source_type", "discovery_url",
-            "allowed_document_hosts", "ingestion_mode", "last_verified_on",
-            "verification_note",
+            "ingestion_mode", "last_verified_on", "verification_note",
         )
-        if any(not isinstance(item.get(key), str) or not item[key].strip() for key in required):
+        if any(not isinstance(item.get(key), str) or not item[key].strip() for key in required_text):
             raise SourceRegistryError("Every source must contain all required non-empty text fields")
 
         source_id = item["id"].strip()
@@ -91,7 +90,7 @@ def load_source_registry(path: str | Path | None = None) -> tuple[OfficialSource
         if source_type not in ALLOWED_SOURCE_TYPES:
             raise SourceRegistryError(f"Unsupported source_type for {source_id}")
 
-        hosts = item["allowed_document_hosts"]
+        hosts = item.get("allowed_document_hosts")
         if not isinstance(hosts, list) or not hosts:
             raise SourceRegistryError(f"{source_id} must have at least one allowed document host")
         normalized_hosts: list[str] = []
