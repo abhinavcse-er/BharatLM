@@ -1,35 +1,33 @@
 # BharatLM — Government Jobs Assistant
 
-BharatLM is an open-source project to help Indian applicants discover government vacancies, understand official notifications, check eligibility, prepare application data, and navigate official application portals.
+BharatLM helps Indian applicants discover government vacancies, understand official notifications, check eligibility, prepare application data, and navigate official application portals.
 
-> **Honest scope:** this repository starts with a transparent job-assistant backend and an experimental language-model-from-scratch track. It does not claim to contain a trained foundation model. Training a capable LLM from scratch requires a large, legally usable corpus and substantial GPU compute; this project will begin with a small educational model and build toward it incrementally.
+> **Honest scope:** this repository contains a transparent job-assistant backend and an educational language-model-from-scratch track. The tiny Transformer is a learning baseline, not a trained foundation model. A useful large LLM requires substantial legally usable data, compute, evaluation and safety work.
 
 ## Project goals
 
 - Discover vacancies from verified official recruitment sources.
-- Normalize notifications into a consistent job record with source URL and publication/deadline dates.
+- Normalize notices into job records with source URLs and publication/deadline dates.
 - Check age, education, domicile, category and other criteria using explicit rules.
-- Explain the result in simple English/Hinglish, showing which rule caused a match or mismatch.
-- Prepare a draft application checklist and user-approved form data.
-- Keep the applicant in control: **no automatic final submission, fee payment, OTP handling, or bypassing CAPTCHA**.
+- Explain matches and mismatches in simple English/Hinglish.
+- Prepare an application checklist and user-approved form data.
+- Keep applicants in control: **no automatic final submission, fee payment, OTP handling, or CAPTCHA bypass**.
 
 ## Architecture
 
 ```text
 Official notices / APIs
         |
-        v
 Source adapters -> Normalized job records -> Search & filters
                                          |
 Applicant profile -> Eligibility engine -+
                                          |
-                                         v
-                               Explanation / checklist API
+                         Explanation / checklist API
                                          |
-                            Optional BharatLM language layer
+                         Optional BharatLM language layer
 ```
 
-## Quick start
+## Quick start: job assistant API
 
 Python 3.10+ recommended.
 
@@ -43,33 +41,46 @@ uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000/docs` for the API.
 
+## Train the educational language model
+
+The `research/` folder now includes a character tokenizer, causal decoder-only Transformer, training loop and generation script.
+
+```bash
+pip install -r requirements.txt
+python -m research.train --data data/sample.txt --steps 2000
+python -m research.generate --checkpoint artifacts/bharatlm.pt --prompt "Bharat"
+```
+
+The sample corpus is only a smoke-test dataset. It does not provide factual knowledge or meaningful Hindi/English fluency. Read [research/README.md](research/README.md) before adding data.
+
 ## API
 
 - `GET /health` — service health.
-- `GET /api/v1/jobs` — currently indexed jobs (initially empty).
-- `POST /api/v1/eligibility/check` — evaluate a profile against a job's published criteria.
+- `GET /api/v1/jobs` — indexed jobs (initially empty).
+- `POST /api/v1/eligibility/check` — evaluate a profile against published criteria.
 
-The initial version deliberately does not scrape arbitrary websites or invent vacancies. Official source adapters and verified job records will be added with source-specific tests.
+The initial version does not scrape arbitrary websites or invent vacancies. Official source adapters and verified job records will be added with source-specific tests.
 
 ## Repository layout
 
 - `app/` — API, schemas, eligibility rules and source registry.
 - `tests/` — automated tests.
-- `research/` — from-scratch tokenizer/model experiments (planned).
-- `data/` — local development data only; do not commit personal applicant documents.
+- `research/` — tokenizer, Transformer, training and generation experiments.
+- `data/` — local development corpora only; never commit personal applicant documents.
 
 ## Roadmap
 
 1. Reliable job schema, API and deterministic eligibility engine.
 2. Official-source registry, ingestion adapters, deduplication and expiry checks.
 3. Applicant profile with consent, privacy controls and document checklist.
-4. Notification summarization with citations to the official PDF/page.
-5. Small tokenizer + decoder-only Transformer educational implementation.
-6. Evaluation, multilingual support and safe application assistance.
+4. Notification summarization with citations to official PDF/pages.
+5. Small tokenizer + decoder-only Transformer baseline.
+6. Hindi/English corpus pipeline, evaluation and model improvements.
+7. Safe application assistance with user confirmation at every consequential step.
 
 ## Safety and privacy
 
-Never commit Aadhaar, PAN, certificates, passwords, OTPs, signatures or other personal documents. Use official recruitment portals for final applications. Always verify dates, fees, eligibility and corrigenda in the original notification.
+Never commit Aadhaar, PAN, certificates, passwords, OTPs, signatures or other personal documents. Use official recruitment portals for final applications. Verify dates, fees, eligibility and corrigenda in the original notification. Use only data you have the right to train on, and evaluate memorization and harmful outputs before sharing checkpoints.
 
 ## License
 
