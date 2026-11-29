@@ -60,6 +60,12 @@ You do not need to install Python or PyTorch on your own computer for the reposi
 3. Click **Run workflow**, keep the default 500 steps, and start it.
 4. When the run finishes, open the run's **Artifacts** section and download `bharatlm-smoke-checkpoint`.
 
+5. Copy the successful training run ID from its URL (for example, the numeric ID at the end of the run URL).
+6. Open the [Evaluate BharatLM checkpoint workflow](https://github.com/abhinavcse-er/BharatLM/actions/workflows/evaluate.yml), choose **Run workflow**, and paste that ID into `training_run_id`.
+7. Download the `bharatlm-evaluation-report` artifact after the evaluation finishes. It contains validation loss/perplexity and a generated-text sample.
+
+The evaluation uses the final 10% of the same tiny smoke-test corpus as a held-out segment. It is a pipeline check, not an independent benchmark or proof of language ability.
+
 This uses GitHub-hosted CPU compute and the tiny checked-in sample corpus. It verifies that the training pipeline runs; it does **not** create a capable or knowledgeable LLM. The artifact is temporary (7-day retention). Larger training requires an authorized corpus and suitable compute.
 
 ## Optional local development
