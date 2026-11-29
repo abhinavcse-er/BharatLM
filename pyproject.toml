@@ -1,0 +1,30 @@
+[project]
+name = "bharatlm"
+version = "0.1.0"
+description = "Educational Hindi-English language model and government vacancy assistant research"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "pydantic==2.14.4",
+    "torch==2.15.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "httpx==0.29.0",
+    "pip-audit==2.10.1",
+]
+
+[tool.uv]
+required-version = "==0.13.9"
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
