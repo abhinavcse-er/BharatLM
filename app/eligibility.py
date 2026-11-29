@@ -38,5 +38,5 @@ def check_eligibility(profile: ApplicantProfile, job: JobRecord, today: date | N
         warnings.append("This job record is not marked as verified from an official source.")
     warnings.append("This is a preliminary rule-based check. Verify the complete official notification, age cut-off date, relaxations and equivalent-qualification rules.")
 
-    status = "not_eligible" if reasons else ("needs_review" if warnings else "potentially_eligible")
+    status = "not_eligible" if reasons else ("potentially_eligible" if job.verified_official_source else "needs_review")
     return EligibilityResult(status=status, reasons=reasons, warnings=warnings, age_on_reference_date=age, reference_date=reference_date)
