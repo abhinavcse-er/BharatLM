@@ -68,8 +68,8 @@ jobs:
             --data artifacts/dataset/train.txt \
             --validation-data artifacts/dataset/validation.txt \
             --require-dataset-report \
-            --steps 500 \
-            --eval-interval 100 \
+            --steps 1500 \
+            --eval-interval 300 \
             --eval-batches 5 \
             --batch-size 16 \
             --block-size 32 \
@@ -81,8 +81,8 @@ jobs:
         run: |
           python -m research.generate \
             --checkpoint artifacts/model/bharatlm_dataset_v1.pt \
-            --prompt "भारत" \
-            --tokens 60 \
+            --prompt "English: Mahatma Gandhi. Hindi:" \
+            --tokens 80 \
             --temperature 0.8 > artifacts/model/generation_preview.txt
           cp artifacts/dataset/dataset_report.json artifacts/model/
           cp artifacts/dataset/builder_report.json artifacts/model/
