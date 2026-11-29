@@ -7,8 +7,6 @@ on:
       - "research/prepare_data.py"
       - "tests/test_prepare_data.py"
       - "tests/fixtures/dataset_sample/**"
-      - "data/sources.json"
-      - "data/raw/**"
   workflow_dispatch:
     inputs:
       sample_mode:
