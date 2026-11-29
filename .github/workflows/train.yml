@@ -15,34 +15,37 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
       - name: Validate training steps
+        env:
+          STEPS_INPUT: ${{ inputs.steps }}
         shell: bash
         run: |
-          STEPS="${{ inputs.steps }}"
-          if ! [[ "$STEPS" =~ ^[0-9]+$ ]] || [ "$STEPS" -lt 1 ] || [ "$STEPS" -gt 2000 ]; then
+          if ! [[ "$STEPS_INPUT" =~ ^[0-9]+$ ]] || [ "$STEPS_INPUT" -lt 1 ] || [ "$STEPS_INPUT" -gt 2000 ]; then
             echo "Steps must be an integer between 1 and 2000."
             exit 1
           fi
-          echo "STEPS=$STEPS" >> "$GITHUB_ENV"
+          echo "STEPS=$STEPS_INPUT" >> "$GITHUB_ENV"
+      - name: Install pinned pip
+        run: python -m pip install pip==26.3
       - name: Install CPU-only PyTorch
-        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Install project dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+        run: python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install pinned project dependencies
+        run: python -m pip install -r requirements.txt
       - name: Train the educational baseline
         run: |
           python -m research.train --data data/sample.txt --steps "$STEPS" --tokenizer bpe --output artifacts/bharatlm.pt
       - name: Upload model checkpoint and tokenizer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bharatlm-smoke-checkpoint
           path: |
