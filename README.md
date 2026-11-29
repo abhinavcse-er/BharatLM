@@ -54,6 +54,13 @@ Wikidata structured data (CC0)
         -> Training metrics + checkpoint + generation preview
 ```
 
+## BharatLM Studio — view model outputs
+
+- **Dashboard:** https://abhinavcse-er.github.io/BharatLM/
+- **Auto-publish workflow:** [Publish BharatLM model demo](https://github.com/abhinavcse-er/BharatLM/actions/workflows/publish-model-demo.yml).
+- After a successful Dataset v1 training run, the workflow publishes the generated text, training metrics, dataset preview and run link to the dashboard. It does not expose the private checkpoint as a public web API or claim live interactive inference.
+- For the already completed training run, open the publish workflow, choose **Run workflow**, and enter training run ID `46254940017`. Ensure **Settings → Pages → Build and deployment → Source** is set to **GitHub Actions** before the first deployment.
+
 ## BharatLM Dataset v1 — Hindi + English
 
 The first bilingual corpus uses **Wikidata structured entity labels and descriptions** in English and Hindi. Wikidata's official licensing policy states that structured data is CC0. The builder does not ingest Wikipedia article prose or Wikimedia Commons media.
