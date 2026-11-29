@@ -1,6 +1,14 @@
 name: Prepare BharatLM Dataset v1
 
 on:
+  push:
+    paths:
+      - ".github/workflows/prepare-dataset.yml"
+      - "research/prepare_data.py"
+      - "tests/test_prepare_data.py"
+      - "tests/fixtures/dataset_sample/**"
+      - "data/sources.json"
+      - "data/raw/**"
   workflow_dispatch:
     inputs:
       sample_mode:
@@ -55,9 +63,13 @@ jobs:
           VALIDATION_RATIO: ${{ inputs.validation_ratio }}
           SPLIT_SEED: ${{ inputs.seed }}
           SAMPLE_MODE: ${{ inputs.sample_mode }}
+          EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: |
           raw_dir="data/raw"
+          if [ "$EVENT_NAME" = "push" ]; then
+            SAMPLE_MODE="true"
+          fi
           args=(
             --manifest data/sources.json
             --output-dir processed
@@ -72,7 +84,7 @@ jobs:
           python -m research.prepare_data "${args[@]}"
 
       - name: Upload BharatLM Dataset v1
-        if: ${{ inputs.sample_mode == false }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.sample_mode == false }}
         uses: actions/upload-artifact@v4
         with:
           name: bharatlm-dataset-v1
@@ -81,7 +93,7 @@ jobs:
           retention-days: 30
 
       - name: Upload isolated sample smoke-test artifact
-        if: ${{ inputs.sample_mode == true }}
+        if: ${{ github.event_name == 'push' || inputs.sample_mode == true }}
         uses: actions/upload-artifact@v4
         with:
           name: bharatlm-sample-smoke-test
