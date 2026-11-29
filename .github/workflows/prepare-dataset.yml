@@ -34,10 +34,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
 
@@ -83,7 +83,7 @@ jobs:
 
       - name: Upload BharatLM Dataset v1
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.sample_mode == false }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bharatlm-dataset-v1
           path: processed/
@@ -92,7 +92,7 @@ jobs:
 
       - name: Upload isolated sample smoke-test artifact
         if: ${{ github.event_name == 'push' || inputs.sample_mode == true }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bharatlm-sample-smoke-test
           path: processed/
