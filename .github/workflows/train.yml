@@ -1,0 +1,52 @@
+name: Manual CPU training (smoke test)
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Training steps (1–2000; sample data is only for pipeline testing)"
+        required: true
+        default: "500"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate training steps
+        shell: bash
+        run: |
+          STEPS="${{ inputs.steps }}"
+          if ! [[ "$STEPS" =~ ^[0-9]+$ ]] || [ "$STEPS" -lt 1 ] || [ "$STEPS" -gt 2000 ]; then
+            echo "Steps must be an integer between 1 and 2000."
+            exit 1
+          fi
+          echo "STEPS=$STEPS" >> "$GITHUB_ENV"
+      - name: Install CPU-only PyTorch
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Train the educational baseline
+        run: |
+          python -m research.train --data data/sample.txt --steps "$STEPS" --tokenizer bpe --output artifacts/bharatlm.pt
+      - name: Upload model checkpoint and tokenizer
+        uses: actions/upload-artifact@v4
+        with:
+          name: bharatlm-smoke-checkpoint
+          path: |
+            artifacts/bharatlm.pt
+            artifacts/bharatlm.tokenizer.json
+          if-no-files-found: error
+          retention-days: 7
