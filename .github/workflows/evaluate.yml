@@ -49,7 +49,7 @@ jobs:
         run: |
           python -m research.evaluate --checkpoint artifacts/bharatlm.pt --data data/sample.txt --output artifacts/evaluation.json
       - name: Upload evaluation report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bharatlm-evaluation-report
           path: artifacts/evaluation.json

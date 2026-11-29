@@ -42,7 +42,7 @@ jobs:
         run: |
           python -m research.train --data data/sample.txt --steps "$STEPS" --tokenizer bpe --output artifacts/bharatlm.pt
       - name: Upload model checkpoint and tokenizer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bharatlm-smoke-checkpoint
           path: |

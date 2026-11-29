@@ -85,7 +85,7 @@ jobs:
 
       - name: Upload BharatLM Dataset v1
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.sample_mode == false }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bharatlm-dataset-v1
           path: processed/
@@ -94,7 +94,7 @@ jobs:
 
       - name: Upload isolated sample smoke-test artifact
         if: ${{ github.event_name == 'push' || inputs.sample_mode == true }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bharatlm-sample-smoke-test
           path: processed/
