@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-_PRETOKEN_PATTERN = re.compile(r"\\s+|[A-Za-z0-9]+|[^\\w\\s]+|.", re.UNICODE)
+_PRETOKEN_PATTERN = re.compile(r"\s+|[A-Za-z0-9]+|[^\w\s]+|.", re.UNICODE)
 
 
 class BPETokenizer:
