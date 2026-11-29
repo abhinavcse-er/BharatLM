@@ -44,7 +44,8 @@ def test_extract_records_rejects_invalid_qid():
 
 
 def test_render_record_labels_alignment_not_translation():
-    rendered = render_record(_binding())
+    rows, _ = extract_records({"results": {"bindings": [_binding()]}})
+    rendered = render_record(rows[0])
     assert "English: Douglas Adams. English writer" in rendered
     assert "Hindi: डगलस एडम्स। अंग्रेज़ी लेखक" in rendered
     assert "https://www.wikidata.org/wiki/Q42" in rendered
