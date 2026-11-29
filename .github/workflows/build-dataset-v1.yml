@@ -49,8 +49,8 @@ jobs:
           python-version: "3.11"
       - name: Validate workflow inputs
         env:
-          ROW_LIMIT: ${{ inputs.limit || '600' }}
-          MIN_RECORDS: ${{ inputs.min_records || '250' }}
+          ROW_LIMIT: ${{ inputs.limit || '1000' }}
+          MIN_RECORDS: ${{ inputs.min_records || '400' }}
         run: |
           python - <<'PY'
           import os
@@ -61,8 +61,8 @@ jobs:
           PY
       - name: Fetch a bounded Wikidata Hindi-English subset
         env:
-          ROW_LIMIT: ${{ inputs.limit || '600' }}
-          MIN_RECORDS: ${{ inputs.min_records || '250' }}
+          ROW_LIMIT: ${{ inputs.limit || '1000' }}
+          MIN_RECORDS: ${{ inputs.min_records || '400' }}
         run: |
           python -m research.build_wikidata_dataset \
             --raw-dir data/raw \
