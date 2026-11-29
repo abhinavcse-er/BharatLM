@@ -6,7 +6,7 @@ on:
       sample_mode:
         description: "Run only a pipeline smoke test using unverified sample text (not for model training)"
         required: true
-        default: false
+        default: true
         type: boolean
       validation_ratio:
         description: "Fraction of documents held out for validation (0.1 = 10%)"
@@ -60,7 +60,7 @@ jobs:
             --validation-ratio "$VALIDATION_RATIO"
             --seed "$SPLIT_SEED"
           )
-          if [ "$SAMPLE_MODE" = "true" ]; then
+          if [ "${SAMPLE_MODE,,}" = "true" ]; then
             args+=(--sample-mode)
           fi
           python -m research.prepare_data "${args[@]}"
