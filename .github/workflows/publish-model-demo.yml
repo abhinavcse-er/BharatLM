@@ -5,6 +5,12 @@ on:
     workflows: ["Train BharatLM on Dataset v1"]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      training_run_id:
+        description: "Successful Train BharatLM on Dataset v1 run ID"
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -37,9 +43,9 @@ jobs:
           path: artifacts/model
       - name: Publish safe public result JSON
         env:
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          RUN_URL: ${{ github.event.workflow_run.html_url }}
-          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.training_run_id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url || format('https://github.com/{0}/actions/runs/{1}', github.repository, inputs.training_run_id) }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           python - <<'PY'
           import json, os
