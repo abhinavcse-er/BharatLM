@@ -27,6 +27,27 @@ BharatLM is an open-source project with two connected tracks:
 
 > **Honest scope:** the Transformer is an educational baseline. This repository does not contain a pretrained foundation model. A useful large language model requires substantial legally usable data, compute, evaluation and safety work.
 
+## What BharatLM is being built for
+
+**BharatLM's primary product goal is a Government Jobs Assistant powered by a language model built by this project itself.** It is meant to help people find suitable government vacancies and move through the application process with less confusion—not to be a generic chatbot.
+
+The intended workflow is:
+
+1. **Find jobs:** discover relevant government vacancies from official recruitment websites and notifications.
+2. **Understand notices:** extract post name, department, vacancies, dates, fees, age limits, qualifications, domicile/category rules and official links.
+3. **Match the applicant:** compare a user's voluntarily provided profile with each notice and explain eligibility, possible mismatches and missing information.
+4. **Prepare the application:** create a document/checklist of required information and help the applicant fill forms accurately, with their review.
+5. **Track deadlines:** highlight opening dates, closing dates, exam/admit-card updates and source changes, always linking to the official notice.
+6. **Keep the applicant in control:** never invent vacancies or eligibility rules. Never bypass CAPTCHA, OTP, identity checks or payment controls. The assistant may help prepare an application, but final submission and payment require the applicant's explicit confirmation on the official portal.
+
+### The model's role
+
+The long-term aim is to make the assistant's language understanding and explanations run on **BharatLM's own from-scratch model**, rather than quietly substituting an external hosted LLM. The current small Transformer is an early research baseline and is not yet capable of reliably performing these tasks. Until it passes task-specific evaluations, job extraction and eligibility decisions must remain transparent, testable software rules with official-source links—not claims that the model can already do them.
+
+### Language direction
+
+The product's initial language and model-development priority is **English-first**. The existing Dataset v1 is a small bilingual Hindi/English research subset; that does not mean the model is already fluent in either language. Hindi support can be expanded and evaluated deliberately as the project grows.
+
 ## Project goals
 
 - Discover vacancies from verified official recruitment sources.
