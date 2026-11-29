@@ -1,3 +1,7 @@
-Bharat is a diverse country with many languages and cultures. भारत विविध भाषाओं और संस्कृतियों वाला देश है।
-A language model learns patterns from text. भाषा मॉडल पाठ से पैटर्न सीखता है।
-A good engineer tests software, reads documentation, and improves systems step by step. एक अच्छा इंजीनियर सॉफ्टवेयर का परीक्षण करता है और उसे बेहतर बनाता है।
+BharatLM is an educational language model project built to understand how text generation works.
+A language model learns statistical patterns from a large collection of text.
+A tokenizer converts text into smaller units called tokens.
+A transformer uses attention to understand relationships between tokens.
+Causal attention prevents the model from looking at future tokens while predicting the next token.
+Good engineering requires clean data, reproducible experiments, careful evaluation, and clear documentation.
+This tiny sample is only for testing the training pipeline. It is not enough data to teach useful language skills.
