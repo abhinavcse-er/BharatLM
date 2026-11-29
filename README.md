@@ -151,11 +151,12 @@ Job records must be sourced and verified; the initial version does not invent va
 
 ## Repository layout
 
-- `app/` — API, schemas and eligibility rules.
+- `app/` — API, schemas, conservative eligibility rules and the official-source URL allow-list.
+- `data/official_sources.json` — curated government recruitment discovery entry points (manual review only; not a live vacancy feed).
 - `tests/` — automated API, eligibility, tokenizer and model tests.
 - `research/` — Wikidata dataset builder, BPE/character tokenizers, Transformer, training, generation and corpus preparation.
 - `data/` — tiny training smoke corpus, source manifest, [Dataset v1 plan](data/DATASET_V1.md) and [dataset guide](data/DATASET_GUIDE.md).
-- `docs/` — [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
+- `docs/` — [official-source ingestion safeguards](docs/OFFICIAL_SOURCE_INGESTION.md), [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
 - `.github/workflows/` — Tests, CodeQL, Scorecard, pip-audit, dataset build, dataset training, and legacy smoke training/evaluation.
 
 ## Safety and privacy
