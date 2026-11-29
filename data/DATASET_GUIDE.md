@@ -1,31 +1,51 @@
-# BharatLM dataset guide
+# BharatLM Dataset v1 — source and preparation guide
 
-The checked-in `sample.txt` is only a tiny smoke-test corpus. It is not a training dataset.
+The raw corpus directory is reserved for source texts that have been reviewed for the intended model-training use. The sample documents used to test the pipeline live under `tests/fixtures/dataset_sample/` and must never be copied into the production corpus.
 
-## Add a corpus safely
+## Add a source
 
-1. Put one UTF-8 plain-text document per file in `data/raw/`.
-2. Add one matching entry to `data/sources.json` for every `.txt` file.
-3. Record the exact source title, original URL, license, and attribution when required.
-4. Only use material whose terms permit the intended machine-learning use. The preparation script currently accepts declared licenses `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, and `PUBLIC-DOMAIN`. This allowlist is a conservative project gate, not legal advice or proof that a source is correctly licensed.
-5. Do not scrape websites, books, news, social media, or private data without permission. Verify source-specific terms, attribution, share-alike obligations, privacy, and redistribution rights.
+1. Put one UTF-8 `.txt` document in `data/raw/`.
+2. Add exactly one matching entry to `data/sources.json`.
+3. Record the original source URL, exact license URL, language tag, attribution, review date and reviewer.
+4. Read the terms that apply to the actual text. Set `reviewed_for_ml` to `true` only after a human has checked that the intended ML use is permitted.
+5. Keep a copy of the source terms or a stable URL for later audits. A permissive license badge on a hosting page is not, by itself, proof that every underlying text is covered.
 
-Example manifest entry:
+The current allowlist is `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, and `PUBLIC-DOMAIN`. Non-commercial licenses are intentionally excluded. The allowlist is a project policy gate, not legal advice or independent license verification.
+
+Example entry (replace every value with real, checked metadata):
 
 ```json
 {
-  "file": "constitution_excerpt.txt",
-  "title": "Example public-domain text",
-  "url": "https://example.org/source",
-  "license": "PUBLIC-DOMAIN",
-  "attribution": "Source attribution, if applicable"
+  "file": "hindi_open_text_001.txt",
+  "title": "Exact source title",
+  "url": "https://publisher.example/source",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "language": "hi",
+  "attribution": "Provider and source attribution",
+  "reviewed_for_ml": true,
+  "reviewed_on": "2026-11-29",
+  "reviewed_by": "github-user"
 }
 ```
 
-Replace the example URL and metadata with verified information. Never claim a source is public domain merely because it is publicly accessible.
+Do not copy this example as a real source entry. `reviewed_for_ml` is a human attestation; the script cannot decide whether a source's terms are legally sufficient.
 
-## Prepare the corpus
+## Run the GitHub workflow
 
-The GitHub Actions workflow **Prepare licensed dataset** validates the manifest, normalizes whitespace, removes exact duplicate documents, and makes a deterministic document-level train/validation split. It uploads the processed corpus and provenance report as an artifact. The raw corpus is not committed by this workflow.
+Open **Actions → Prepare BharatLM Dataset v1 → Run workflow**.
 
-A minimum of two unique documents, each at least 100 characters, is required. Keep validation documents separate from training documents to reduce leakage. For serious evaluation, use a separate independently sourced benchmark too.
+- Leave `sample_mode` unchecked for a real corpus. The workflow reads only `data/raw/*.txt` and requires matching, reviewed source records.
+- Tick `sample_mode` only to test the pipeline. It reads from `tests/fixtures/dataset_sample/` and uploads a separate `bharatlm-sample-smoke-test` artifact.
+- A successful real-data run uploads `bharatlm-dataset-v1`, including `train.txt`, `validation.txt`, and `dataset_report.json`.
+
+## What preparation does
+
+- Checks manifest schema, file-to-source matching, HTTPS source/license links, language tags and the declared license allowlist.
+- Requires a human review attestation for ML use.
+- Normalizes whitespace while preserving paragraph boundaries.
+- Removes exact duplicate documents.
+- Creates a deterministic document-level train/validation split.
+- Reports per-language document counts, provenance and a reproducible dataset SHA-256 fingerprint.
+
+The output report records declared metadata and human attestations. It does not independently verify source ownership, underlying third-party rights, privacy, or whether every downstream use is permitted. Keep independent evaluation data separate from the training corpus.
