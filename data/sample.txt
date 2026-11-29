@@ -1,0 +1,3 @@
+Bharat is a diverse country with many languages and cultures. भारत विविध भाषाओं और संस्कृतियों वाला देश है।
+A language model learns patterns from text. भाषा मॉडल पाठ से पैटर्न सीखता है।
+A good engineer tests software, reads documentation, and improves systems step by step. एक अच्छा इंजीनियर सॉफ्टवेयर का परीक्षण करता है और उसे बेहतर बनाता है।
