@@ -1,8 +1,8 @@
-# BharatLM — Government Jobs Assistant + English-first LLM research
+# BharatLM — Government Jobs Assistant + Hindi–English LLM research
 
 <p align="center">
   <img src="https://img.shields.io/badge/Project-BharatLM-2563eb?style=for-the-badge" alt="BharatLM project" />
-  <img src="https://img.shields.io/badge/Language-English--first-0f766e?style=for-the-badge" alt="English first" />
+  <img src="https://img.shields.io/badge/Language-Hindi%20%2B%20English-0f766e?style=for-the-badge" alt="Hindi and English" />
   <img src="https://img.shields.io/badge/Model-From--scratch%20research-7c3aed?style=for-the-badge" alt="From scratch research" />
 </p>
 
@@ -23,7 +23,7 @@
 BharatLM is an open-source project with two connected tracks:
 
 1. A transparent government-vacancy assistant backend for source-backed job discovery and preliminary eligibility checks.
-2. An educational English-first language-model implementation, including a small BPE tokenizer and decoder-only Transformer training pipeline.
+2. An educational Hindi–English language-model research track, including a bilingual Wikidata entity-description subset, a BPE tokenizer and a decoder-only Transformer training pipeline.
 
 > **Honest scope:** the Transformer is an educational baseline. This repository does not contain a pretrained foundation model. A useful large language model requires substantial legally usable data, compute, evaluation and safety work.
 
@@ -47,9 +47,26 @@ Applicant profile -> Eligibility engine -+
                                          |
                          Explanation / checklist API
 
-Authorized English text -> BPE tokenizer -> Decoder-only Transformer
-                                      -> Training/evaluation -> Checkpoint
+Wikidata structured data (CC0)
+        -> Hindi/English entity labels + descriptions
+        -> Provenance report + train/validation split
+        -> BPE tokenizer -> Decoder-only Transformer
+        -> Training metrics + checkpoint + generation preview
 ```
+
+## BharatLM Dataset v1 — Hindi + English
+
+The first bilingual corpus uses **Wikidata structured entity labels and descriptions** in English and Hindi. Wikidata's official licensing policy states that structured data is CC0. The builder does not ingest Wikipedia article prose or Wikimedia Commons media.
+
+- Source/licence review: [Dataset v1 plan](data/DATASET_V1.md).
+- Build workflow: [Build BharatLM Dataset v1](https://github.com/abhinavcse-er/BharatLM/actions/workflows/build-dataset-v1.yml).
+- Training workflow: [Train BharatLM on Dataset v1](https://github.com/abhinavcse-er/BharatLM/actions/workflows/train-dataset.yml).
+
+The dataset workflow fetches a bounded maximum of 600 records, requires at least 250 valid English/Hindi pairs, rejects malformed or non-Devanagari Hindi records, and produces 25-record shards. It writes a source manifest, query hash, retrieval timestamp, data-quality report, deterministic 90/10 document split and SHA-256 dataset fingerprint.
+
+After the dataset build succeeds, the training workflow automatically downloads that exact artifact, checks the CC0 report and language pair, then trains with the separate `train.txt` and `validation.txt` files. Its `bharatlm-dataset-v1-model` artifact contains the checkpoint, tokenizer, metrics, dataset report and generation preview.
+
+**Scope note:** these are aligned labels and entity descriptions for the same Wikidata item, not guaranteed literal translations or parallel sentence data. This is a small research subset, not a large language corpus or a production-ready foundation model. Source review is AI-assisted and is not represented as human legal sign-off.
 
 ## Run and train directly from GitHub (no local PC setup)
 
@@ -66,11 +83,11 @@ You do not need to install Python or PyTorch on your own computer for the reposi
 
 The evaluation uses the final 10% of the same tiny smoke-test corpus as a held-out segment. It is a pipeline check, not an independent benchmark or proof of language ability.
 
-This uses GitHub-hosted CPU compute and the tiny checked-in sample corpus. It verifies that the training pipeline runs; it does **not** create a capable or knowledgeable LLM. The artifact is temporary (7-day retention). Larger training requires an authorized corpus and suitable compute.
+This legacy workflow uses GitHub-hosted CPU compute and the tiny checked-in sample corpus. It verifies that the training pipeline runs; it does **not** create a capable or knowledgeable LLM. Use the Dataset v1 workflow above for the bilingual corpus pipeline.
 
 ## Optional local development
 
-Python 3.10+:
+Python 3.11+:
 
 ```bash
 pip install -r requirements.txt
@@ -85,9 +102,11 @@ For the API, run `uvicorn app.main:app --reload` and open `http://127.0.0.1:8000
 
 - **Tests:** runs on pushes and pull requests.
 - **CodeQL:** scans Python code for security-relevant patterns.
-- **OpenSSF Scorecard:** checks repository security and maintenance practices.
-- **Manual training:** starts a bounded CPU smoke-training job on demand.
-- **Dataset v1:** requires per-file source metadata, exact license links, language tags and a human ML-use review attestation; removes exact duplicates; creates a deterministic document-level split; and reports per-language counts plus a dataset SHA-256 fingerprint. Unverified smoke-test fixtures are isolated from `data/raw/` and uploaded under a different artifact name.
+- **OpenSSF Scorecard:** checks repository security and maintenance practices; its workflow is pinned to full commit SHAs.
+- **Python dependency security audit:** runs strict `pip-audit` on the pinned direct and resolved transitive dependency set.
+- **Dataset v1:** builds a bounded CC0 Hindi–English Wikidata subset with source provenance, language checks, duplicate removal, deterministic split and SHA-256 fingerprint.
+- **Dataset v1 training:** automatically trains from the successful dataset artifact with a separate validation corpus.
+- **Manual smoke training:** remains available for the tiny checked-in sample corpus only.
 - **Community health:** contribution guide, code of conduct, security policy, issue forms and pull-request template.
 
 Workflow badges report actual workflow status; they may show no status until the first run completes.
@@ -104,9 +123,10 @@ Job records must be sourced and verified; the initial version does not invent va
 
 - `app/` — API, schemas and eligibility rules.
 - `tests/` — automated API, eligibility, tokenizer and model tests.
-- `research/` — BPE/character tokenizers, Transformer, training, generation and corpus preparation.
-- `data/` — tiny training smoke corpus, versioned source manifest, [Dataset v1 plan](data/DATASET_V1.md) and [dataset guide](data/DATASET_GUIDE.md); put only reviewed, authorized source text in `data/raw/`.
-- `.github/workflows/` — test, CodeQL, Scorecard, manual training, evaluation and dataset preparation.
+- `research/` — Wikidata dataset builder, BPE/character tokenizers, Transformer, training, generation and corpus preparation.
+- `data/` — tiny training smoke corpus, source manifest, [Dataset v1 plan](data/DATASET_V1.md) and [dataset guide](data/DATASET_GUIDE.md).
+- `docs/` — [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
+- `.github/workflows/` — Tests, CodeQL, Scorecard, pip-audit, dataset build, dataset training, and legacy smoke training/evaluation.
 
 ## Safety and privacy
 
