@@ -1,5 +1,25 @@
 # BharatLM — Government Jobs Assistant + English-first LLM research
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Project-BharatLM-2563eb?style=for-the-badge" alt="BharatLM project" />
+  <img src="https://img.shields.io/badge/Language-English--first-0f766e?style=for-the-badge" alt="English first" />
+  <img src="https://img.shields.io/badge/Model-From--scratch%20research-7c3aed?style=for-the-badge" alt="From scratch research" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/abhinavcse-er/BharatLM/actions/workflows/tests.yml"><img src="https://github.com/abhinavcse-er/BharatLM/actions/workflows/tests.yml/badge.svg" alt="Tests" /></a>
+  <a href="https://github.com/abhinavcse-er/BharatLM/actions/workflows/codeql.yml"><img src="https://github.com/abhinavcse-er/BharatLM/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
+  <a href="https://github.com/abhinavcse-er/BharatLM/actions/workflows/scorecard.yml"><img src="https://github.com/abhinavcse-er/BharatLM/actions/workflows/scorecard.yml/badge.svg" alt="OpenSSF Scorecard workflow" /></a>
+  <a href="https://api.scorecard.dev/projects/github.com/abhinavcse-er/BharatLM"><img src="https://api.scorecard.dev/projects/github.com/abhinavcse-er/BharatLM/badge" alt="OpenSSF Scorecard" /></a>
+  <img src="https://img.shields.io/github/license/abhinavcse-er/BharatLM" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Python-3.11-3776ab?logo=python&logoColor=white" alt="Python 3.11" />
+  <img src="https://img.shields.io/github/stars/abhinavcse-er/BharatLM?style=social" alt="GitHub stars" />
+  <img src="https://img.shields.io/github/forks/abhinavcse-er/BharatLM?style=social" alt="GitHub forks" />
+  <img src="https://img.shields.io/github/last-commit/abhinavcse-er/BharatLM" alt="Last commit" />
+  <img src="https://img.shields.io/github/issues/abhinavcse-er/BharatLM" alt="Open issues" />
+  <img src="https://img.shields.io/github/issues-pr/abhinavcse-er/BharatLM" alt="Open pull requests" />
+</p>
+
 BharatLM is an open-source project with two connected tracks:
 
 1. A transparent government-vacancy assistant backend for source-backed job discovery and preliminary eligibility checks.
@@ -31,28 +51,39 @@ Authorized English text -> BPE tokenizer -> Decoder-only Transformer
                                       -> Training/evaluation -> Checkpoint
 ```
 
-## Quick start: API
+## Run and train directly from GitHub (no local PC setup)
 
-Python 3.10+ recommended.
+You do not need to install Python or PyTorch on your own computer for the repository's smoke-training workflow.
+
+1. Open the [Actions tab](https://github.com/abhinavcse-er/BharatLM/actions/workflows/train.yml).
+2. Select **Manual CPU training (smoke test)**.
+3. Click **Run workflow**, keep the default 500 steps, and start it.
+4. When the run finishes, open the run's **Artifacts** section and download `bharatlm-smoke-checkpoint`.
+
+This uses GitHub-hosted CPU compute and the tiny checked-in sample corpus. It verifies that the training pipeline runs; it does **not** create a capable or knowledgeable LLM. The artifact is temporary (7-day retention). Larger training requires an authorized corpus and suitable compute.
+
+## Optional local development
+
+Python 3.10+:
 
 ```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-Open `http://127.0.0.1:8000/docs` for the API.
-
-## Train the English-first language model
-
-```bash
+pytest -q
 python -m research.train --data data/sample.txt --steps 500 --tokenizer bpe
 python -m research.generate --checkpoint artifacts/bharatlm.pt --prompt "The future of India"
 ```
 
-The sample corpus is only a smoke-test dataset. It does not provide factual knowledge or meaningful English fluency. Read [research/README.md](research/README.md) before adding data.
+For the API, run `uvicorn app.main:app --reload` and open `http://127.0.0.1:8000/docs`.
+
+## Automated quality and security
+
+- **Tests:** runs on pushes and pull requests.
+- **CodeQL:** scans Python code for security-relevant patterns.
+- **OpenSSF Scorecard:** checks repository security and maintenance practices.
+- **Manual training:** starts a bounded CPU smoke-training job on demand.
+- **Community health:** contribution guide, code of conduct, security policy, issue forms and pull-request template.
+
+Workflow badges report actual workflow status; they may show no status until the first run completes.
 
 ## API
 
@@ -68,10 +99,15 @@ Job records must be sourced and verified; the initial version does not invent va
 - `tests/` — automated API, eligibility, tokenizer and model tests.
 - `research/` — BPE/character tokenizers, Transformer, training and generation.
 - `data/` — local development corpora only; do not commit personal applicant documents.
+- `.github/workflows/` — test, CodeQL, Scorecard and manual training automation.
 
 ## Safety and privacy
 
 Never commit Aadhaar, PAN, certificates, passwords, OTPs, signatures or other personal documents. Use official recruitment portals for final applications. Verify dates, fees, eligibility and corrigenda in the original notification. Use only data you have the right to train on, and evaluate memorization and harmful outputs before sharing checkpoints.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 
