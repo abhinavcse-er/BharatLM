@@ -87,6 +87,7 @@ For the API, run `uvicorn app.main:app --reload` and open `http://127.0.0.1:8000
 - **CodeQL:** scans Python code for security-relevant patterns.
 - **OpenSSF Scorecard:** checks repository security and maintenance practices.
 - **Manual training:** starts a bounded CPU smoke-training job on demand.
+- **Dataset preparation:** validates declared corpus licenses and provenance, removes exact duplicate documents, and creates a deterministic document-level train/validation split.
 - **Community health:** contribution guide, code of conduct, security policy, issue forms and pull-request template.
 
 Workflow badges report actual workflow status; they may show no status until the first run completes.
@@ -103,9 +104,9 @@ Job records must be sourced and verified; the initial version does not invent va
 
 - `app/` — API, schemas and eligibility rules.
 - `tests/` — automated API, eligibility, tokenizer and model tests.
-- `research/` — BPE/character tokenizers, Transformer, training and generation.
-- `data/` — local development corpora only; do not commit personal applicant documents.
-- `.github/workflows/` — test, CodeQL, Scorecard and manual training automation.
+- `research/` — BPE/character tokenizers, Transformer, training, generation and corpus preparation.
+- `data/` — sample corpus, source manifest and [dataset guide](data/DATASET_GUIDE.md); put authorized raw text in `data/raw/`.
+- `.github/workflows/` — test, CodeQL, Scorecard, manual training, evaluation and dataset preparation.
 
 ## Safety and privacy
 
