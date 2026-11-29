@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import math
 from pathlib import Path
 import random
@@ -15,6 +16,16 @@ from research.tokenizer import BPETokenizer, CharTokenizer
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", default="data/sample.txt", help="UTF-8 training text")
+    parser.add_argument(
+        "--validation-data",
+        default=None,
+        help="Optional independent UTF-8 validation text (tokenizer is trained on --data only)",
+    )
+    parser.add_argument(
+        "--require-dataset-report",
+        action="store_true",
+        help="Require a matching dataset_report.json marked training_eligible and non-sample",
+    )
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--block-size", type=int, default=32)
@@ -29,6 +40,7 @@ def main():
     parser.add_argument("--eval-batches", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="artifacts/bharatlm.pt")
+    parser.add_argument("--metrics-output", default=None)
     args = parser.parse_args()
 
     if min(args.steps, args.batch_size, args.block_size, args.eval_interval, args.eval_batches) < 1:
@@ -40,12 +52,31 @@ def main():
     if not 0 <= args.dropout < 1 or args.learning_rate <= 0:
         parser.error("dropout must be in [0, 1) and learning-rate must be positive")
 
+    training_path = Path(args.data)
+    if not training_path.is_file():
+        parser.error(f"Training corpus not found: {training_path}")
+    dataset_report = None
+    dataset_sha256 = None
+    if args.require_dataset_report:
+        report_path = training_path.parent / "dataset_report.json"
+        if not report_path.is_file():
+            parser.error(f"Required dataset report not found: {report_path}")
+        try:
+            dataset_report = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            parser.error(f"Could not read dataset report: {exc}")
+        if dataset_report.get("training_eligible") is not True or dataset_report.get("sample_mode") is not False:
+            parser.error("Refusing to train: dataset report is not marked training_eligible/non-sample")
+        dataset_sha256 = dataset_report.get("dataset_sha256")
+        if not isinstance(dataset_sha256, str) or len(dataset_sha256) != 64:
+            parser.error("Dataset report has no valid SHA-256 fingerprint")
+
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
-    corpus = Path(args.data).read_text(encoding="utf-8")
+    corpus = training_path.read_text(encoding="utf-8")
     tokenizer = (
         BPETokenizer.train(corpus, vocab_size=args.vocab_size)
         if args.tokenizer == "bpe"
@@ -55,15 +86,29 @@ def main():
     if len(ids) <= args.block_size + 1:
         parser.error("Tokenized corpus must contain more than block-size + 1 tokens")
 
-    split = max(args.block_size + 1, int(0.9 * len(ids)))
-    if split >= len(ids):
-        split = len(ids)
-    train_ids = ids[:split]
-    val_ids = ids[split:]
+    if args.validation_data:
+        validation_path = Path(args.validation_data)
+        if not validation_path.is_file():
+            parser.error(f"Validation corpus not found: {validation_path}")
+        validation_text = validation_path.read_text(encoding="utf-8")
+        val_ids = torch.tensor(tokenizer.encode(validation_text), dtype=torch.long)
+        train_ids = ids
+        validation_source = str(validation_path)
+    else:
+        split = max(args.block_size + 1, int(0.9 * len(ids)))
+        if split >= len(ids):
+            split = len(ids)
+        train_ids = ids[:split]
+        val_ids = ids[split:]
+        validation_source = "last 10% of the training corpus"
+
     if len(train_ids) <= args.block_size:
         parser.error("Not enough training tokens for the selected block-size")
     if len(val_ids) <= args.block_size:
-        val_ids = train_ids
+        parser.error(
+            f"Validation corpus has {len(val_ids)} tokens; need more than {args.block_size}. "
+            "Provide a larger independent --validation-data file."
+        )
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model_config = {
@@ -98,6 +143,7 @@ def main():
         model.train()
         return metrics
 
+    final_metrics = None
     for step in range(1, args.steps + 1):
         model.train()
         xb, yb = batch(train_ids)
@@ -108,13 +154,13 @@ def main():
         optimizer.step()
 
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
-            metrics = estimate_loss()
+            final_metrics = estimate_loss()
             print(
                 f"step {step:5d} | "
-                f"train loss {metrics['train']['loss']:.4f} "
-                f"(ppl {metrics['train']['perplexity']:.2f}) | "
-                f"val loss {metrics['val']['loss']:.4f} "
-                f"(ppl {metrics['val']['perplexity']:.2f})"
+                f"train loss {final_metrics['train']['loss']:.4f} "
+                f"(ppl {final_metrics['train']['perplexity']:.2f}) | "
+                f"val loss {final_metrics['val']['loss']:.4f} "
+                f"(ppl {final_metrics['val']['perplexity']:.2f})"
             )
 
     output = Path(args.output)
@@ -123,6 +169,19 @@ def main():
         ".tokenizer.json" if args.tokenizer == "bpe" else ".vocab.json"
     )
     tokenizer.save(tokenizer_path)
+    training_metadata = {
+        "steps": args.steps,
+        "seed": args.seed,
+        "learning_rate": args.learning_rate,
+        "batch_size": args.batch_size,
+        "corpus": str(training_path),
+        "validation_corpus": validation_source,
+        "training_tokens": len(train_ids),
+        "validation_tokens": len(val_ids),
+        "dataset_version": dataset_report.get("dataset_version") if dataset_report else None,
+        "dataset_sha256": dataset_sha256,
+        "final_metrics": final_metrics,
+    }
     torch.save(
         {
             "model_state": model.state_dict(),
@@ -131,19 +190,40 @@ def main():
             "model_config": model_config,
             "tokenizer_type": args.tokenizer,
             "tokenizer_file": tokenizer_path.name,
-            "training": {
-                "steps": args.steps,
-                "seed": args.seed,
-                "learning_rate": args.learning_rate,
-                "batch_size": args.batch_size,
-                "corpus": str(args.data),
-            },
+            "training": training_metadata,
         },
         output,
     )
+
+    metrics_payload = {
+        "status": "completed",
+        "device": device,
+        "tokenizer": args.tokenizer,
+        "vocabulary_size": tokenizer.vocab_size,
+        "dataset_version": training_metadata["dataset_version"],
+        "dataset_sha256": dataset_sha256,
+        "training_tokens": len(train_ids),
+        "validation_tokens": len(val_ids),
+        "validation_source": validation_source,
+        "steps": args.steps,
+        "final_metrics": final_metrics,
+        "checkpoint": output.name,
+        "tokenizer_file": tokenizer_path.name,
+        "warning": (
+            "Small educational Transformer trained on a bounded bilingual entity-description subset. "
+            "This is not a foundation model or an independent quality benchmark."
+        ),
+    }
+    if args.metrics_output:
+        metrics_path = Path(args.metrics_output)
+        metrics_path.parent.mkdir(parents=True, exist_ok=True)
+        metrics_path.write_text(
+            json.dumps(metrics_payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    print(json.dumps(metrics_payload, ensure_ascii=False, indent=2))
     print(f"Saved checkpoint: {output}")
     print(f"Saved tokenizer:  {tokenizer_path}")
-    print(f"Device: {device} | tokens: {len(ids)} | vocabulary: {tokenizer.vocab_size}")
 
 
 if __name__ == "__main__":
