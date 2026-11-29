@@ -58,17 +58,18 @@ class BPETokenizer:
                 counts.update(zip(seq, seq[1:]))
             if not counts:
                 break
-            best_pair, frequency = min(
-                counts.items(), key=lambda item: (-item[1], item[0])
+            candidates = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+            best = next(
+                ((pair, frequency) for pair, frequency in candidates
+                 if pair[0] + pair[1] not in known),
+                None,
             )
+            if best is None:
+                break
+            best_pair, frequency = best
             if frequency < min_frequency:
                 break
             merged = best_pair[0] + best_pair[1]
-            if merged in known:
-                # This pair has already been represented; exclude it and try no
-                # further merge rather than risk a non-progressing loop.
-                counts.pop(best_pair, None)
-                break
             merges.append(best_pair)
             tokens.append(merged)
             known.add(merged)
