@@ -1,0 +1,95 @@
+name: Build BharatLM Dataset v1
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-dataset-v1.yml"
+      - "research/build_wikidata_dataset.py"
+      - "research/prepare_data.py"
+      - "tests/test_build_wikidata_dataset.py"
+      - "tests/test_prepare_data.py"
+      - "data/DATASET_V1.md"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Maximum Wikidata rows to request (1–1000)"
+        required: true
+        default: "600"
+        type: string
+      min_records:
+        description: "Minimum valid bilingual rows required"
+        required: true
+        default: "250"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dataset-v1-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Fetch, validate and split CC0 bilingual data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Validate workflow inputs
+        env:
+          ROW_LIMIT: ${{ inputs.limit || '600' }}
+          MIN_RECORDS: ${{ inputs.min_records || '250' }}
+        run: |
+          python - <<'PY'
+          import os
+          limit = int(os.environ["ROW_LIMIT"])
+          minimum = int(os.environ["MIN_RECORDS"])
+          if not 1 <= minimum <= limit <= 1000:
+              raise SystemExit("Require 1 <= min_records <= limit <= 1000")
+          PY
+      - name: Fetch a bounded Wikidata Hindi-English subset
+        env:
+          ROW_LIMIT: ${{ inputs.limit || '600' }}
+          MIN_RECORDS: ${{ inputs.min_records || '250' }}
+        run: |
+          python -m research.build_wikidata_dataset \
+            --raw-dir data/raw \
+            --output-dir processed \
+            --manifest processed/sources.json \
+            --limit "$ROW_LIMIT" \
+            --min-records "$MIN_RECORDS" \
+            --chunk-size 25
+      - name: Create deterministic train and validation files
+        run: |
+          python -m research.prepare_data \
+            --raw-dir data/raw \
+            --manifest processed/sources.json \
+            --output-dir processed \
+            --validation-ratio 0.1 \
+            --seed 42
+      - name: Print Dataset v1 report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for filename in ("builder_report.json", "dataset_report.json"):
+              report = json.loads(Path("processed", filename).read_text(encoding="utf-8"))
+              print(f"===== {filename} =====")
+              print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+      - name: Upload BharatLM Dataset v1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bharatlm-dataset-v1
+          path: processed/
+          if-no-files-found: error
+          retention-days: 30
