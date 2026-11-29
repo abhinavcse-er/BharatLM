@@ -3,6 +3,11 @@ name: Prepare licensed dataset
 on:
   workflow_dispatch:
     inputs:
+      sample_mode:
+        description: "Run only a pipeline smoke test using unverified sample text (not for model training)"
+        required: true
+        default: false
+        type: boolean
       validation_ratio:
         description: "Fraction of documents held out for validation (0.1 = 10%)"
         required: true
@@ -43,13 +48,22 @@ jobs:
               raise SystemExit("seed must be non-negative")
           PY
       - name: Prepare corpus and provenance report
+        env:
+          VALIDATION_RATIO: ${{ inputs.validation_ratio }}
+          SPLIT_SEED: ${{ inputs.seed }}
+          SAMPLE_MODE: ${{ inputs.sample_mode }}
         run: |
-          python -m research.prepare_data \
-            --raw-dir data/raw \
-            --manifest data/sources.json \
-            --output-dir processed \
-            --validation-ratio "${{ inputs.validation_ratio }}" \
-            --seed "${{ inputs.seed }}"
+          args=(
+            --raw-dir data/raw
+            --manifest data/sources.json
+            --output-dir processed
+            --validation-ratio "$VALIDATION_RATIO"
+            --seed "$SPLIT_SEED"
+          )
+          if [ "$SAMPLE_MODE" = "true" ]; then
+            args+=(--sample-mode)
+          fi
+          python -m research.prepare_data "${args[@]}"
       - name: Upload processed dataset
         uses: actions/upload-artifact@v4
         with:
