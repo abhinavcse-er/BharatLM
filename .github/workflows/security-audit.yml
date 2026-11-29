@@ -39,7 +39,7 @@ jobs:
       - name: Audit direct and transitive dependencies
         run: |
           mkdir -p artifacts
-          pip-audit --strict --progress-spinner off --format json --output artifacts/pip-audit.json
+          pip-audit -r requirements.txt --strict --progress-spinner off --format json --output artifacts/pip-audit.json
       - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
