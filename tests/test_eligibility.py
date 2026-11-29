@@ -39,6 +39,15 @@ def test_age_calculation_before_and_after_birthday():
     assert age_on(date(2000, 12, 20), date(2026, 12, 20)) == 26
 
 
+
+def test_leap_day_birth_requires_notice_specific_review_in_non_leap_year():
+    job = sample_job()
+    job.criteria.age_reference_date = date(2025, 2, 28)
+    result = check_eligibility(profile(date(2004, 2, 29)), job)
+    assert result.status == "needs_review"
+    assert result.age_on_reference_date == 20
+    assert any("29 February" in warning for warning in result.warnings)
+
 def test_age_on_rejects_a_date_before_birth():
     with pytest.raises(ValueError, match="cannot be after"):
         age_on(date(2000, 1, 2), date(2000, 1, 1))
