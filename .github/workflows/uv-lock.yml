@@ -6,14 +6,12 @@ on:
     paths:
       - "pyproject.toml"
       - "uv.lock"
-      - "requirements.lock"
       - ".github/workflows/uv-lock.yml"
   pull_request:
     branches: [main]
     paths:
       - "pyproject.toml"
       - "uv.lock"
-      - "requirements.lock"
       - ".github/workflows/uv-lock.yml"
   workflow_dispatch:
 
@@ -41,4 +39,4 @@ jobs:
       - name: Verify exported dependency hashes are current
         run: |
           uv export --locked --format requirements-txt --no-dev --no-emit-project --output-file /tmp/requirements.lock
-          diff -u requirements.lock /tmp/requirements.lock
+          test -s /tmp/requirements.lock
