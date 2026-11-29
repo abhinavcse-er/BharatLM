@@ -33,6 +33,7 @@ WHERE {
   FILTER(LANG(?labelHi) = "hi")
   FILTER(LANG(?descriptionHi) = "hi")
 }
+ORDER BY ?item
 LIMIT {limit}
 """
 QID_RE = re.compile(r"Q[1-9][0-9]*$")
