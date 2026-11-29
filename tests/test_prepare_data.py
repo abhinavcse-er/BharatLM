@@ -24,6 +24,8 @@ def _write_source(root, name, text, license_name="CC-BY-4.0", reviewed_for_ml=Tr
         "reviewed_for_ml": reviewed_for_ml,
         "reviewed_on": "2026-11-29",
         "reviewed_by": "test-reviewer",
+        "review_method": "Automated test fixture review",
+        "languages": ["en"],
     })
     manifest.write_text(json.dumps(existing), encoding="utf-8")
     return raw, manifest
