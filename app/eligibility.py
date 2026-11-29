@@ -1,3 +1,4 @@
+import calendar
 from datetime import date
 
 from app.schemas import (
@@ -60,7 +61,7 @@ def check_eligibility(
         reasons.append("Applicant date of birth is after the age reference date.")
     else:
         age = age_on(profile.date_of_birth, reference_date)
-        if profile.date_of_birth.month == 2 and profile.date_of_birth.day == 29 and reference_date.year % 4 != 0:
+        if profile.date_of_birth.month == 2 and profile.date_of_birth.day == 29 and not calendar.isleap(reference_date.year):
             review_required = True
             warnings.append("The applicant was born on 29 February; confirm the notice's applicable leap-day age-counting rule.")
 
