@@ -1,25 +1,34 @@
-name: Generate hashed Python dependency lock
+name: Validate Python dependency lock
 
 on:
   push:
     branches: [main]
     paths:
       - "pyproject.toml"
+      - "uv.lock"
+      - "requirements.lock"
+      - ".github/workflows/uv-lock.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "pyproject.toml"
+      - "uv.lock"
+      - "requirements.lock"
       - ".github/workflows/uv-lock.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   lock:
+    name: Check uv lock and hashes
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: true
+          persist-credentials: false
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
@@ -27,20 +36,9 @@ jobs:
           python-version: "3.11"
           require-checksums: true
           enable-cache: false
-      - name: Resolve exact dependency graph
-        run: uv lock
-      - name: Export hash-pinned requirements
-        run: uv export --locked --format requirements-txt --no-dev --no-emit-project --output-file requirements.lock
-      - name: Validate the lockfile
+      - name: Verify lockfile matches pyproject.toml
         run: uv lock --check
-      - name: Commit generated lockfiles to main
+      - name: Verify exported dependency hashes are current
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add uv.lock requirements.lock
-          if ! git diff --cached --quiet; then
-            git commit -m "build: pin complete Python dependency graph"
-            git push origin HEAD:main
-          else
-            echo "Dependency lockfiles are already current."
-          fi
+          uv export --locked --format requirements-txt --no-dev --no-emit-project --output-file /tmp/requirements.lock
+          diff -u requirements.lock /tmp/requirements.lock
