@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: bharatlm-inference
+    runtime: python
+    plan: free
+    buildCommand: pip install --no-cache-dir torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements-api.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: BHARATLM_CHECKPOINT
+        value: models/latest/bharatlm_dataset_v1.pt
+      - key: BHARATLM_ALLOWED_ORIGIN
+        value: https://abhinavcse-er.github.io
