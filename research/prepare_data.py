@@ -153,9 +153,14 @@ def prepare(
             "file": name,
             "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
             "language": source["language"],
+            "title": source["title"],
             "license": source["license"],
             "url": source["url"],
             "license_url": source["license_url"],
+            "attribution": source["attribution"],
+            "reviewed_for_ml": source["reviewed_for_ml"],
+            "reviewed_on": source["reviewed_on"],
+            "reviewed_by": source["reviewed_by"],
         })
     fingerprint_payload = {
         "dataset_version": dataset_version,
