@@ -1,37 +1,37 @@
-# BharatLM Dataset v1
+# BharatLM Dataset v1 — Hindi–English
 
-**Status: pipeline and provenance rules ready; production corpus not yet populated.**
+**Scope:** a bounded, reproducible bilingual subset of Wikidata structured entity data.
 
-Dataset v1 is intended to become the first reproducible, source-tracked training corpus for BharatLM. It is not a claim that the current sample files form a real training dataset.
+**Source:** English and Hindi entity labels plus entity descriptions returned by the Wikidata Query Service. Each English/Hindi pair belongs to the same Wikidata item. These are aligned entity descriptions, not claimed to be sentence-level translations.
 
-## Candidate source
+## Source and licence review
 
-### AI4Bharat IndicCorp v2
+- Official policy: https://www.wikidata.org/wiki/Wikidata:Licensing
+- Official CC0 1.0 deed: https://creativecommons.org/publicdomain/zero/1.0/
+- Query service API documentation: https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API
+- Endpoint used by the builder: https://query-next.wikidata.org/sparql
 
-- Dataset card: https://huggingface.co/datasets/ai4bharat/IndicCorpV2
-- Research paper: https://aclanthology.org/2023.acl-long.693/
-- The dataset card describes it as pretraining data for research covering 24 languages and states that the datasets created for the work are released under CC0.
-- The Hugging Face dataset viewer currently reports an estimated 275 GB corpus. That is far too large to clone into this Git repository or fetch as a complete corpus in an ordinary GitHub-hosted CPU workflow.
+Wikidata's licensing policy says structured data is released under CC0. The builder requests only entity `rdfs:label` and `schema:description` values in English (`en`) and Hindi (`hi`). It does not fetch Wikipedia article prose, Commons images, or other Wikimedia namespace content.
 
-**Decision:** candidate for a later, carefully bounded language-shard pilot. Do not download or redistribute the full corpus through this repository. Before adding any shard, inspect the exact files, source provenance, current license terms and attribution requirements, then record the reviewed scope in `data/sources.json`.
+The metadata records an **AI-assisted source and scope review**. This is not a human legal sign-off or legal advice. The project maintainer should re-check the official policy and generated preview before redistributing a model checkpoint publicly.
 
-### Samanantar — not included in v1 at this stage
+## Build
 
-The Hugging Face dataset card currently labels Samanantar as CC-BY-NC-4.0, while AI4Bharat's project page describes a CC0 waiver for the packaging and also says the underlying texts are not owned by the project. Because the available license descriptions are not aligned and the non-commercial restriction would conflict with the project's permissive training policy, it is excluded pending a clear source-level rights review.
+The GitHub Actions workflow **Build BharatLM Dataset v1** fetches up to 600 valid bilingual records in one bounded SPARQL request. It rejects malformed QIDs, empty fields, non-English text, Hindi rows without Devanagari characters, and duplicate entity IDs. It writes 25 records per source shard and then uses the common preparation pipeline to:
 
-## v1 acceptance criteria
+- normalize whitespace while preserving paragraphs;
+- remove exact duplicate shard files;
+- make a deterministic document-level 90/10 train/validation split;
+- store the source manifest, source query hash, retrieval timestamp, data-quality counts and a SHA-256 dataset fingerprint.
 
-- Every training document has a matching manifest record.
-- Source URL and exact license URL are recorded.
-- License is on the repository allowlist.
-- A human has reviewed the terms for the intended ML use and recorded reviewer/date.
-- The language tag is recorded for every document.
-- Duplicate removal and document-level splitting are reproducible.
-- A dataset report contains per-language counts, provenance and a SHA-256 fingerprint.
-- Sample fixtures are kept outside `data/raw/` and can never be marked as training-eligible.
+A minimum of 250 valid bilingual records is required. The workflow uploads `bharatlm-dataset-v1` for 30 days.
 
-## Current state
+## Training
 
-`data/sources.json` is intentionally empty. The two earlier example texts were moved to `tests/fixtures/dataset_sample/`; they are only pipeline fixtures and are not represented as licensed data.
+After the dataset workflow succeeds, **Train BharatLM on Dataset v1** automatically downloads that exact workflow run's artifact. It verifies the non-sample flag, CC0 licence, language pair, record threshold and SHA-256 fingerprint, then trains with `train.txt` and a separate held-out `validation.txt`.
 
-The next data milestone is to select a small, license-reviewed source subset and add its actual text plus complete provenance. Do not label Dataset v1 as ready for model training until that step has passed.
+The model artifact contains the checkpoint, BPE tokenizer, train/validation metrics, source report and a short Hindi generation preview. Training is CPU-only and intentionally small.
+
+## Limits
+
+This is a small bilingual entity-label/description corpus, not a large natural-language corpus, not a complete Hindi-English parallel translation dataset, and not a foundation-model-scale pretraining set. A low loss on this subset does not demonstrate general language ability. Do not describe the resulting checkpoint as production-ready or as a capable general-purpose LLM.
