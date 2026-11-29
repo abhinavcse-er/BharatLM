@@ -38,3 +38,12 @@ def test_bpe_save_and_load(tmp_path):
 def test_bpe_rejects_empty_corpus():
     with pytest.raises(ValueError, match="empty"):
         BPETokenizer.train("")
+
+
+def test_bpe_learns_reusable_devanagari_word_merges():
+    text = "महात्मा गांधी भारत भारत भारत भारत महात्मा गांधी"
+    tokenizer = BPETokenizer.train(text, vocab_size=96, min_frequency=2)
+    encoded = tokenizer.encode(text)
+    assert tokenizer.merges
+    assert len(encoded) < len(text)
+    assert tokenizer.decode(encoded) == text
