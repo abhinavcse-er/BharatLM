@@ -87,14 +87,16 @@ This legacy workflow uses GitHub-hosted CPU compute and the tiny checked-in samp
 
 ## Optional local development
 
-Python 3.11+:
+Python 3.11+ with uv:
 
 ```bash
-pip install -r requirements.txt
-pytest -q
-python -m research.train --data data/sample.txt --steps 500 --tokenizer bpe
-python -m research.generate --checkpoint artifacts/bharatlm.pt --prompt "The future of India"
+uv sync --locked --group dev
+uv run --locked --group dev pytest -q
+uv run --locked --group dev python -m research.train --data data/sample.txt --steps 500 --tokenizer bpe
+uv run --locked --group dev python -m research.generate --checkpoint artifacts/bharatlm.pt --prompt "The future of India"
 ```
+
+The committed `uv.lock` is the canonical, checksum-verified dependency graph. `requirements.txt` remains a compact PyPI audit input; CI installs from `uv.lock`.
 
 For the API, run `uvicorn app.main:app --reload` and open `http://127.0.0.1:8000/docs`.
 
@@ -103,7 +105,7 @@ For the API, run `uvicorn app.main:app --reload` and open `http://127.0.0.1:8000
 - **Tests:** runs on pushes and pull requests.
 - **CodeQL:** scans Python code for security-relevant patterns.
 - **OpenSSF Scorecard:** checks repository security and maintenance practices; its workflow is pinned to full commit SHAs.
-- **Python dependency security audit:** runs strict `pip-audit` on the pinned direct and resolved transitive dependency set.
+- **Python dependency security audit:** runs strict `pip-audit` and verifies the complete checksum-locked dependency graph in `uv.lock`.
 - **Dataset v1:** builds a bounded CC0 Hindi–English Wikidata subset with source provenance, language checks, duplicate removal, deterministic split and SHA-256 fingerprint.
 - **Dataset v1 training:** automatically trains from the successful dataset artifact with a separate validation corpus.
 - **Manual smoke training:** remains available for the tiny checked-in sample corpus only.
