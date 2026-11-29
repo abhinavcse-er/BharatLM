@@ -16,14 +16,14 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: "Maximum Wikidata rows to request (1–1000)"
+        description: "Maximum Wikidata rows to request (1–1000; higher values broaden entity coverage)"
         required: true
-        default: "600"
+        default: "1000"
         type: string
       min_records:
-        description: "Minimum valid bilingual rows required"
+        description: "Minimum valid bilingual rows required before accepting the expanded corpus"
         required: true
-        default: "250"
+        default: "400"
         type: string
 
 permissions:
