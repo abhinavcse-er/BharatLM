@@ -1,0 +1,57 @@
+name: Evaluate BharatLM checkpoint
+
+on:
+  workflow_dispatch:
+    inputs:
+      training_run_id:
+        description: "Successful training workflow run ID"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate training run ID
+        shell: bash
+        run: |
+          RUN_ID="${{ inputs.training_run_id }}"
+          if ! [[ "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Training run ID must contain digits only."
+            exit 1
+          fi
+      - name: Download checkpoint from training run
+        uses: actions/download-artifact@v4
+        with:
+          name: bharatlm-smoke-checkpoint
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.training_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+      - name: Install CPU-only PyTorch
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Evaluate checkpoint and generate sample
+        run: |
+          python -m research.evaluate --checkpoint artifacts/bharatlm.pt --data data/sample.txt --output artifacts/evaluation.json
+      - name: Upload evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bharatlm-evaluation-report
+          path: artifacts/evaluation.json
+          if-no-files-found: error
+          retention-days: 30
