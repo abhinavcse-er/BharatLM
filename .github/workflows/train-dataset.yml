@@ -1,0 +1,100 @@
+name: Train BharatLM on Dataset v1
+
+on:
+  workflow_run:
+    workflows: ["Build BharatLM Dataset v1"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  train:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    name: Train bilingual research baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out the exact dataset-builder commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Download the successful Dataset v1 artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bharatlm-dataset-v1
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: artifacts/dataset
+      - name: Verify dataset eligibility and fingerprint
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("artifacts/dataset/dataset_report.json").read_text(encoding="utf-8"))
+          builder = json.loads(Path("artifacts/dataset/builder_report.json").read_text(encoding="utf-8"))
+          if report.get("sample_mode") is not False or report.get("training_eligible") is not True:
+              raise SystemExit("Refusing to train on sample or unapproved corpus")
+          if report.get("licenses") != ["CC0-1.0"]:
+              raise SystemExit(f"Unexpected training licenses: {report.get('licenses')}")
+          if builder.get("language_pair") != ["en", "hi"]:
+              raise SystemExit("Dataset is not the expected Hindi-English subset")
+          if builder.get("records_accepted", 0) < 250:
+              raise SystemExit("Dataset has fewer than 250 accepted bilingual records")
+          if len(report.get("dataset_sha256", "")) != 64:
+              raise SystemExit("Dataset fingerprint is missing")
+          print("Dataset verification passed")
+          print("Records:", builder["records_accepted"])
+          print("Dataset SHA-256:", report["dataset_sha256"])
+          PY
+      - name: Install pinned pip
+        run: python -m pip install pip==26.3
+      - name: Install CPU-only PyTorch
+        run: python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install pinned project dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Train with separate held-out validation data
+        run: |
+          mkdir -p artifacts/model
+          python -m research.train \
+            --data artifacts/dataset/train.txt \
+            --validation-data artifacts/dataset/validation.txt \
+            --require-dataset-report \
+            --steps 500 \
+            --eval-interval 100 \
+            --eval-batches 5 \
+            --batch-size 16 \
+            --block-size 32 \
+            --vocab-size 512 \
+            --tokenizer bpe \
+            --output artifacts/model/bharatlm_dataset_v1.pt \
+            --metrics-output artifacts/model/training_metrics.json
+      - name: Generate a Hindi prompt sample
+        run: |
+          python -m research.generate \
+            --checkpoint artifacts/model/bharatlm_dataset_v1.pt \
+            --prompt "भारत" \
+            --tokens 60 \
+            --temperature 0.8 > artifacts/model/generation_preview.txt
+          cp artifacts/dataset/dataset_report.json artifacts/model/
+          cp artifacts/dataset/builder_report.json artifacts/model/
+          cp artifacts/dataset/dataset_preview.txt artifacts/model/
+          echo "===== Generation preview ====="
+          cat artifacts/model/generation_preview.txt
+          echo "===== Training metrics ====="
+          cat artifacts/model/training_metrics.json
+      - name: Upload trained model and output reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bharatlm-dataset-v1-model
+          path: artifacts/model/
+          if-no-files-found: error
+          retention-days: 30
