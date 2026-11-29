@@ -8,7 +8,7 @@ def age_on(born: date, on_date: date) -> int:
 
 def check_eligibility(profile: ApplicantProfile, job: JobRecord, today: date | None = None) -> EligibilityResult:
     """Conservative deterministic screening, not a legal/official eligibility decision."""
-    reference_date = job.criteria_age_reference_date if hasattr(job, "criteria_age_reference_date") else (job.application_end or today or date.today())
+    reference_date = job.criteria.age_reference_date or job.application_end or today or date.today()
     age = age_on(profile.date_of_birth, reference_date)
     criteria = job.criteria
     relaxation = criteria.age_relaxation_years.get(profile.category, 0)
