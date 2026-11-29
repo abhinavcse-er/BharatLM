@@ -148,3 +148,25 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+
+## Interactive BharatLM Studio
+
+The GitHub Pages dashboard includes a prompt UI. Its inference service is hosted separately because GitHub Pages only serves static files.
+
+### One-time model publication
+
+1. Open [Publish BharatLM model demo](https://github.com/abhinavcse-er/BharatLM/actions/workflows/publish-model-demo.yml).
+2. Select **Run workflow** on `main`.
+3. Enter the successful training run ID (currently `46254940017`) and run it.
+4. The workflow publishes the model checkpoint and tokenizer under `models/latest/` and deploys the dashboard.
+
+### Deploy the inference API
+
+1. Open [Render](https://render.com/) and choose **New → Blueprint**.
+2. Connect this repository and select `render.yaml`.
+3. Create the `bharatlm-inference` web service. The blueprint installs the CPU PyTorch wheel and starts the FastAPI app.
+4. Wait until `https://bharatlm-inference.onrender.com/health` reports `"status":"ready"`.
+5. Open [BharatLM Studio](https://abhinavcse-er.github.io/BharatLM/) and submit a prompt.
+
+The free Render instance may sleep when idle, so the first request can take time. The API applies a small per-IP rate limit. The current model is a tiny educational checkpoint; it may generate incoherent text and is not a reliable assistant. Do not use it for high-stakes decisions.
