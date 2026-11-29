@@ -107,7 +107,7 @@ def fetch_wikidata(limit: int = 600) -> tuple[dict, str]:
     """Fetch one bounded query, retrying politely on transient throttling."""
     if not 1 <= limit <= 1000:
         raise ValueError("limit must be between 1 and 1000")
-    query = QUERY_TEMPLATE.format(limit=limit)
+    query = QUERY_TEMPLATE.replace("{limit}", str(limit))
     body = urlencode({"query": query}).encode("utf-8")
     request = Request(
         ENDPOINT,
