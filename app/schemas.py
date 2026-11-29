@@ -24,6 +24,7 @@ class ApplicantProfile(BaseModel):
 class JobCriteria(BaseModel):
     min_age: int = Field(default=18, ge=0, le=100)
     max_age: int | None = Field(default=None, ge=0, le=100)
+    age_reference_date: date | None = None
     age_relaxation_years: dict[str, int] = Field(default_factory=dict)
     accepted_education: list[EducationLevel] = Field(default_factory=list)
     minimum_percentage: float | None = Field(default=None, ge=0, le=100)
