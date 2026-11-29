@@ -1,7 +1,7 @@
 from datetime import date
 from enum import Enum
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
 
 
 class EducationLevel(str, Enum):
@@ -86,8 +86,8 @@ class JobRecord(BaseModel):
     id: str
     title: str
     organization: str
-    source_url: str
-    notification_url: str | None = None
+    source_url: HttpUrl
+    notification_url: HttpUrl | None = None
     published_on: date | None = None
     application_start: date | None = None
     application_end: date | None = None
