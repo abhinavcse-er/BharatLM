@@ -35,8 +35,9 @@ Do not copy this example as a real source entry. `reviewed_for_ml` is a human at
 
 Open **Actions → Prepare BharatLM Dataset v1 → Run workflow**.
 
-- Leave `sample_mode` unchecked for a real corpus. The workflow reads only `data/raw/*.txt` and requires matching, reviewed source records.
+- Leave `sample_mode` unchecked for a real corpus. The manually dispatched workflow reads only `data/raw/*.txt` and requires matching, reviewed source records.
 - Tick `sample_mode` only to test the pipeline. It reads from `tests/fixtures/dataset_sample/` and uploads a separate `bharatlm-sample-smoke-test` artifact.
+- Pushes that change the preparation code or test fixtures automatically run the sample smoke test. Adding real corpus files or editing the manifest does not auto-run sample mode; manually dispatch the workflow to validate the real corpus.
 - A successful real-data run uploads `bharatlm-dataset-v1`, including `train.txt`, `validation.txt`, and `dataset_report.json`.
 
 ## What preparation does
