@@ -1,19 +1,30 @@
-"""Prepare a reproducible text corpus from data/raw/*.txt."""
+"""Prepare a provenance-tracked text corpus from authorized UTF-8 documents."""
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from datetime import date
 import hashlib
 import json
 import re
 from pathlib import Path
 
 ALLOWED_LICENSES = {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN"}
-WHITESPACE = re.compile(r"\s+")
+LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
 
 
 def clean_text(text: str) -> str:
+    """Normalize line endings and whitespace without flattening paragraphs."""
     text = text.replace("\ufeff", "").replace("\x00", "")
-    return WHITESPACE.sub(" ", text).strip()
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
+    text = "\n".join(lines)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _https_url(value: str) -> bool:
+    return value.startswith("https://") and len(value) > len("https://")
 
 
 def prepare(
@@ -26,41 +37,77 @@ def prepare(
 ) -> dict:
     if not 0 < validation_ratio < 0.5:
         raise ValueError("validation_ratio must be greater than 0 and less than 0.5")
+    if seed < 0:
+        raise ValueError("seed must be non-negative")
 
     raw_files = sorted(p for p in raw_dir.glob("*.txt") if p.is_file())
     if not raw_files:
         raise ValueError(f"No .txt corpus files found in {raw_dir}")
 
-    records = {}
+    records: dict[str, dict] = {}
+    dataset_version = "sample"
     if sample_mode:
         records = {
             path.name: {
                 "title": f"Unverified sample fixture: {path.name}",
-                "url": "not-applicable://sample-fixture",
+                "url": "https://example.invalid/sample-fixture",
                 "license": "UNVERIFIED-SAMPLE",
+                "license_url": "",
+                "language": "und",
                 "attribution": "Pipeline smoke test only; not approved training data.",
+                "reviewed_for_ml": False,
+                "reviewed_on": "",
+                "reviewed_by": "",
             }
             for path in raw_files
         }
     else:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("schema_version") != 2:
+            raise ValueError("Manifest schema_version must be 2; see data/DATASET_GUIDE.md")
+        dataset_version = manifest.get("dataset_version", "1.0.0")
+        if not isinstance(dataset_version, str) or not dataset_version.strip():
+            raise ValueError("Manifest dataset_version must be a non-empty string")
+
         sources = manifest.get("sources")
         if not isinstance(sources, list):
             raise ValueError("Manifest must contain a 'sources' list")
         for source in sources:
             if not isinstance(source, dict):
                 raise ValueError("Each source entry must be an object")
-            required = ("file", "title", "url", "license")
-            if any(not isinstance(source.get(k), str) or not source[k].strip() for k in required):
-                raise ValueError(f"Each source needs non-empty fields: {', '.join(required)}")
+            required = (
+                "file", "title", "url", "license", "license_url", "language",
+                "attribution", "reviewed_for_ml", "reviewed_on", "reviewed_by",
+            )
+            for key in required:
+                value = source.get(key)
+                if key == "reviewed_for_ml":
+                    if value is not True:
+                        raise ValueError(
+                            f"Source {source.get('file', '<unknown>')} must have reviewed_for_ml: true"
+                        )
+                elif not isinstance(value, str) or not value.strip():
+                    raise ValueError(
+                        f"Each source needs non-empty fields: {', '.join(required)}"
+                    )
+
             filename = source["file"]
             if Path(filename).name != filename or not filename.endswith(".txt"):
                 raise ValueError(f"Only simple .txt filenames are allowed: {filename!r}")
             if filename in records:
                 raise ValueError(f"Duplicate manifest entry for {filename}")
-            if source["license"].upper() not in ALLOWED_LICENSES:
+            if not _https_url(source["url"]) or not _https_url(source["license_url"]):
+                raise ValueError(f"Source and license URLs must use HTTPS: {filename}")
+            if not LANGUAGE_TAG.fullmatch(source["language"]):
+                raise ValueError(f"Invalid BCP-47-style language tag for {filename}: {source['language']!r}")
+            license_name = source["license"].upper()
+            if license_name not in ALLOWED_LICENSES:
                 raise ValueError(f"License not approved for training: {source['license']} ({filename})")
-            records[filename] = source
+            try:
+                date.fromisoformat(source["reviewed_on"])
+            except ValueError as exc:
+                raise ValueError(f"reviewed_on must use YYYY-MM-DD for {filename}") from exc
+            records[filename] = {**source, "license": license_name}
 
         raw_names = {p.name for p in raw_files}
         if raw_names != set(records):
@@ -68,8 +115,8 @@ def prepare(
             absent = sorted(set(records) - raw_names)
             raise ValueError(f"Manifest/file mismatch; missing metadata={missing}, missing files={absent}")
 
-    docs = []
-    seen = set()
+    docs: list[tuple[str, str]] = []
+    seen: set[str] = set()
     for path in raw_files:
         content = clean_text(path.read_text(encoding="utf-8"))
         if len(content) < 100:
@@ -96,27 +143,68 @@ def prepare(
     (output_dir / "train.txt").write_text(train_text, encoding="utf-8")
     (output_dir / "validation.txt").write_text(val_text, encoding="utf-8")
 
+    def language_counts(items: list[tuple[str, str]]) -> dict[str, int]:
+        return dict(sorted(Counter(records[name]["language"] for name, _ in items).items()))
+
+    fingerprint_items = []
+    for name, content in sorted(docs):
+        source = records[name]
+        fingerprint_items.append({
+            "file": name,
+            "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            "language": source["language"],
+            "license": source["license"],
+            "url": source["url"],
+            "license_url": source["license_url"],
+        })
+    fingerprint_payload = {
+        "dataset_version": dataset_version,
+        "seed": seed,
+        "validation_ratio": validation_ratio,
+        "documents": fingerprint_items,
+    }
+    dataset_sha256 = hashlib.sha256(
+        json.dumps(fingerprint_payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+
     report = {
-        "status": "sample_only_not_for_training" if sample_mode else "prepared",
+        "dataset_version": dataset_version,
+        "dataset_sha256": dataset_sha256,
+        "status": "sample_only_not_for_training" if sample_mode else "prepared_source_review_attested",
         "sample_mode": sample_mode,
+        "training_eligible": not sample_mode,
+        "source_review_attested": not sample_mode,
         "seed": seed,
         "validation_ratio": validation_ratio,
         "documents_total": len(docs),
         "documents_train": len(training_docs),
         "documents_validation": len(validation_docs),
+        "documents_by_language": language_counts(docs),
+        "train_documents_by_language": language_counts(training_docs),
+        "validation_documents_by_language": language_counts(validation_docs),
         "duplicates_removed": len(raw_files) - len(docs),
         "characters_train": len(train_text),
         "characters_validation": len(val_text),
         "licenses": [] if sample_mode else sorted({records[name]["license"] for name, _ in docs}),
         "sources": [
-            {"file": name, "title": records[name]["title"], "url": records[name]["url"],
-             "license": records[name]["license"], "attribution": records[name].get("attribution", "")}
+            {
+                "file": name,
+                "title": records[name]["title"],
+                "url": records[name]["url"],
+                "license": records[name]["license"],
+                "license_url": records[name]["license_url"],
+                "language": records[name]["language"],
+                "attribution": records[name]["attribution"],
+                "reviewed_for_ml": records[name]["reviewed_for_ml"],
+                "reviewed_on": records[name]["reviewed_on"],
+                "reviewed_by": records[name]["reviewed_by"],
+            }
             for name, _ in docs
         ],
         "warning": (
             "SAMPLE MODE: output is for pipeline smoke testing only. It is not licensed or approved training data."
             if sample_mode else
-            "This report records declared source metadata; verify each source's terms and attribution before training or redistribution."
+            "The workflow validates declared metadata and human review attestations; it does not independently verify source rights. Re-check source terms, attribution, privacy and redistribution conditions before training or release."
         ),
     }
     (output_dir / "dataset_report.json").write_text(
@@ -135,7 +223,10 @@ def main() -> None:
     parser.add_argument("--sample-mode", action="store_true", help="Run a smoke test without claiming source licenses.")
     args = parser.parse_args()
     try:
-        report = prepare(args.raw_dir, args.manifest, args.output_dir, args.validation_ratio, args.seed, args.sample_mode)
+        report = prepare(
+            args.raw_dir, args.manifest, args.output_dir,
+            args.validation_ratio, args.seed, args.sample_mode,
+        )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2))
