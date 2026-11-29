@@ -78,6 +78,7 @@ def prepare(
             required = (
                 "file", "title", "url", "license", "license_url", "language",
                 "attribution", "reviewed_for_ml", "reviewed_on", "reviewed_by",
+                "review_method",
             )
             for key in required:
                 value = source.get(key)
@@ -100,6 +101,13 @@ def prepare(
                 raise ValueError(f"Source and license URLs must use HTTPS: {filename}")
             if not LANGUAGE_TAG.fullmatch(source["language"]):
                 raise ValueError(f"Invalid BCP-47-style language tag for {filename}: {source['language']!r}")
+            languages = source.get("languages", [source["language"]])
+            if (
+                not isinstance(languages, list)
+                or not languages
+                or any(not isinstance(code, str) or not LANGUAGE_TAG.fullmatch(code) for code in languages)
+            ):
+                raise ValueError(f"languages must be a non-empty list of language tags: {filename}")
             license_name = source["license"].upper()
             if license_name not in ALLOWED_LICENSES:
                 raise ValueError(f"License not approved for training: {source['license']} ({filename})")
@@ -107,7 +115,7 @@ def prepare(
                 date.fromisoformat(source["reviewed_on"])
             except ValueError as exc:
                 raise ValueError(f"reviewed_on must use YYYY-MM-DD for {filename}") from exc
-            records[filename] = {**source, "license": license_name}
+            records[filename] = {**source, "license": license_name, "languages": languages}
 
         raw_names = {p.name for p in raw_files}
         if raw_names != set(records):
@@ -144,7 +152,10 @@ def prepare(
     (output_dir / "validation.txt").write_text(val_text, encoding="utf-8")
 
     def language_counts(items: list[tuple[str, str]]) -> dict[str, int]:
-        return dict(sorted(Counter(records[name]["language"] for name, _ in items).items()))
+        counts: Counter[str] = Counter()
+        for name, _ in items:
+            counts.update(records[name].get("languages", [records[name]["language"]]))
+        return dict(sorted(counts.items()))
 
     fingerprint_items = []
     for name, content in sorted(docs):
@@ -153,6 +164,7 @@ def prepare(
             "file": name,
             "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
             "language": source["language"],
+            "languages": source.get("languages", [source["language"]]),
             "title": source["title"],
             "license": source["license"],
             "url": source["url"],
@@ -161,6 +173,9 @@ def prepare(
             "reviewed_for_ml": source["reviewed_for_ml"],
             "reviewed_on": source["reviewed_on"],
             "reviewed_by": source["reviewed_by"],
+            "review_method": source.get("review_method", ""),
+            "policy_url": source.get("policy_url", ""),
+            "query_sha256": source.get("query_sha256", ""),
         })
     fingerprint_payload = {
         "dataset_version": dataset_version,
@@ -199,17 +214,21 @@ def prepare(
                 "license": records[name]["license"],
                 "license_url": records[name]["license_url"],
                 "language": records[name]["language"],
+                "languages": records[name].get("languages", [records[name]["language"]]),
                 "attribution": records[name]["attribution"],
                 "reviewed_for_ml": records[name]["reviewed_for_ml"],
                 "reviewed_on": records[name]["reviewed_on"],
                 "reviewed_by": records[name]["reviewed_by"],
+                "review_method": records[name].get("review_method", ""),
+                "policy_url": records[name].get("policy_url", ""),
+                "query_sha256": records[name].get("query_sha256", ""),
             }
             for name, _ in docs
         ],
         "warning": (
             "SAMPLE MODE: output is for pipeline smoke testing only. It is not licensed or approved training data."
             if sample_mode else
-            "The workflow validates declared metadata and human review attestations; it does not independently verify source rights. Re-check source terms, attribution, privacy and redistribution conditions before training or release."
+            "The workflow validates declared source metadata and review records; it does not independently verify source rights. The Wikidata review is AI-assisted, not a human legal sign-off. Re-check source terms, attribution, privacy and redistribution conditions before public release."
         ),
     }
     (output_dir / "dataset_report.json").write_text(
