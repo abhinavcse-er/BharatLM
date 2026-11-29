@@ -1,0 +1,44 @@
+name: Generate hashed Python dependency lock
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pyproject.toml"
+      - ".github/workflows/uv-lock.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: "3.11"
+          require-checksums: true
+          enable-cache: false
+      - name: Resolve exact dependency graph
+        run: uv lock
+      - name: Export hash-pinned requirements
+        run: uv export --locked --format requirements-txt --no-dev --no-emit-project --output-file requirements.lock
+      - name: Validate the lockfile
+        run: uv lock --check
+      - name: Upload lockfile candidate for repository review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bharatlm-uv-lock-candidate
+          path: |
+            uv.lock
+            requirements.lock
+          if-no-files-found: error
+          retention-days: 14
