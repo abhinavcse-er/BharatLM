@@ -81,35 +81,35 @@ def test_fresh_fully_reviewed_notice_passes_provenance_gate():
 def test_candidate_notice_is_never_publishable():
     notice = make_approved_notice(review_status="candidate", reviewer_id=None, reviewed_at=None)
     report = validate_notice_provenance(notice, now=NOW)
-    assert report.publishable is False
+    assert report.review_gate_passed is False
     assert any("human approval" in issue.lower() for issue in report.issues)
 
 
 def test_unlisted_redirect_destination_is_rejected():
     notice = make_approved_notice(final_url="https://evil.example/notice.pdf")
     report = validate_notice_provenance(notice, now=NOW)
-    assert report.publishable is False
+    assert report.review_gate_passed is False
     assert any("final document URL" in issue for issue in report.issues)
 
 
 def test_unlisted_source_page_is_rejected():
     notice = make_approved_notice(source_page_url="https://ssc.gov.in.evil.example/")
     report = validate_notice_provenance(notice, now=NOW)
-    assert report.publishable is False
+    assert report.review_gate_passed is False
     assert any("source page URL" in issue for issue in report.issues)
 
 
 def test_unknown_source_id_is_rejected():
     notice = make_approved_notice(source_id="not-registered")
     report = validate_notice_provenance(notice, now=NOW)
-    assert report.publishable is False
+    assert report.review_gate_passed is False
     assert any("Unknown official source" in issue for issue in report.issues)
 
 
 def test_old_source_check_is_stale_even_if_notice_was_once_approved():
     notice = make_approved_notice()
     report = validate_notice_provenance(notice, now=NOW + timedelta(days=8))
-    assert report.publishable is False
+    assert report.review_gate_passed is False
     assert report.freshness == "stale"
     assert any("freshness limit" in issue for issue in report.issues)
 
@@ -117,7 +117,7 @@ def test_old_source_check_is_stale_even_if_notice_was_once_approved():
 def test_future_source_check_is_not_treated_as_fresh():
     notice = make_approved_notice()
     report = validate_notice_provenance(notice, now=NOW - timedelta(hours=2))
-    assert report.publishable is False
+    assert report.review_gate_passed is False
     assert report.freshness == "unknown"
     assert any("future" in issue for issue in report.issues)
 
