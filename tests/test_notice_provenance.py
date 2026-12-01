@@ -211,6 +211,7 @@ def test_upsc_law_officer_candidate_fixture_stays_unapproved_and_flags_unmodeled
     )
     assert notice.review_status == "candidate"
     assert notice.fields.unmodeled_requirements
+    assert any("Law degree" in requirement for requirement in notice.fields.unmodeled_requirements)
     assert report.freshness == "fresh"
     assert report.review_gate_passed is False
     assert any("human approval" in issue.lower() for issue in report.issues)
