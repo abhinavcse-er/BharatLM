@@ -209,7 +209,7 @@ class NoticeProvenance(BaseModel):
 
 
 class NoticeValidationReport(BaseModel):
-    publishable: bool
+    review_gate_passed: bool
     freshness: Literal["fresh", "stale", "unknown"]
     checked_at: datetime
     age_seconds: int | None = None
@@ -243,7 +243,7 @@ def validate_notice_provenance(
     max_age: timedelta = timedelta(days=7),
     sources: tuple[OfficialSource, ...] | None = None,
 ) -> NoticeValidationReport:
-    """Return a conservative publication gate; never writes or publishes a job."""
+    """Return a provenance-gate result; never writes or publishes a job."""
     checked_at = now or datetime.now(timezone.utc)
     if checked_at.utcoffset() is None:
         raise ValueError("now must include a timezone")
@@ -281,7 +281,7 @@ def validate_notice_provenance(
             issues.append("Human approval predates the latest source check.")
 
     return NoticeValidationReport(
-        publishable=not issues,
+        review_gate_passed=not issues,
         freshness=freshness,
         checked_at=checked_at,
         age_seconds=age_seconds,

@@ -39,7 +39,7 @@ must be explicitly extracted.
 ## Validation endpoint
 
 POST /api/v1/notices/provenance/check accepts a NoticeProvenance JSON object
-and returns publishable, freshness, age_seconds and issues.
+and returns review_gate_passed, freshness, age_seconds and issues.
 
 - Approval requires all field dispositions, evidence, reviewer label and review
   timestamp.
@@ -48,6 +48,14 @@ and returns publishable, freshness, age_seconds and issues.
   whether an application is open.
 - The endpoint is read-only: it does not save a notice, set
   verified_official_source, add a vacancy, or make the record visible in jobs.
+  review_gate_passed means only that the submitted metadata passed this gate; it
+  does not prove that a vacancy is currently open or that any applicant is eligible.
+- The API receives metadata, not document bytes. It checks the SHA-256 format and
+  declared size but does not recompute the hash or independently measure the file.
+  The future fetcher must compute both from the downloaded bytes.
+- The official application URL is stored as extracted data but is not checked
+  against the recruitment-source host allow-list. Do not auto-open or publish it
+  until a separately reviewed application-portal allow-list exists.
 - A corrigendum, cancellation or postponement must reference its related notice.
   Consumers must apply the update chain; they must not continue showing an
   original notice as current after a superseding update.

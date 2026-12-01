@@ -71,7 +71,7 @@ def make_approved_notice(**overrides):
 def test_fresh_fully_reviewed_notice_passes_provenance_gate():
     notice = make_approved_notice()
     report = validate_notice_provenance(notice, now=NOW)
-    assert report.publishable is True
+    assert report.review_gate_passed is True
     assert report.freshness == "fresh"
     assert report.issues == []
 
@@ -195,5 +195,5 @@ def test_validation_endpoint_is_read_only_and_reports_candidate_state():
         json=candidate.model_dump(mode="json"),
     )
     assert response.status_code == 200
-    assert response.json()["publishable"] is False
+    assert response.json()["review_gate_passed"] is False
     assert "human approval" in " ".join(response.json()["issues"]).lower()
