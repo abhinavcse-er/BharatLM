@@ -1,0 +1,204 @@
+{
+  "notice_id": "upsc-12-2026-26091203226",
+  "notice_kind": "original",
+  "source_id": "upsc",
+  "source_page_url": "https://www.upsc.gov.in/uploads/2026/10/AdvtNo-12-2026-Engl-250926_0.pdf",
+  "document_url": "https://www.upsc.gov.in/uploads/2026/10/AdvtNo-12-2026-Engl-250926_0.pdf",
+  "final_url": "https://www.upsc.gov.in/uploads/2026/10/AdvtNo-12-2026-Engl-250926_0.pdf",
+  "retrieved_at": "2026-12-02T00:45:13+05:30",
+  "last_checked_at": "2026-12-02T00:45:13+05:30",
+  "content_type": "application/pdf",
+  "document_size_bytes": null,
+  "content_sha256": null,
+  "parser_version": "manual-transcription-draft-1",
+  "fields": {
+    "post_title": "Law Officer (Vacancy No. 26091203226)",
+    "organization": "Land and Building Department, Government of NCT of Delhi",
+    "vacancy_count": 3,
+    "published_on": null,
+    "application_start": "2026-09-26",
+    "application_end": "2026-10-16",
+    "application_fee_text": "INR 25; fee exemption for women, SC, ST and PwBD candidates; no exemption for OBC, EWS or UR male candidates.",
+    "age_reference_date": "2026-10-16",
+    "min_age": null,
+    "max_age": 30,
+    "age_relaxations": {
+      "OBC": 3
+    },
+    "accepted_education": [
+      "Degree in Law from a recognized Institute/University"
+    ],
+    "minimum_percentage": null,
+    "domicile_states": [],
+    "eligible_categories": [],
+    "official_application_url": "https://upsconline.nic.in",
+    "unmodeled_requirements": [
+      "Two years of experience in legal work as a legal practitioner OR two years of experience in legal work in a Government office.",
+      "GNCTD OBC reservation has specific certificate conditions; an OBC certificate issued outside Delhi is not automatically sufficient.",
+      "PwBD age concession depends on the post being identified as suitable for the applicant's specific disability category and has additional conditions.",
+      "Ex-servicemen and eligible Central Government employees have additional service and certificate conditions for age concessions."
+    ]
+  },
+  "field_reviews": {
+    "post_title": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 6,
+          "excerpt_or_review_note": "Vacancy No. 26091203226 and the Law Officer post title are listed on page 6."
+        }
+      ]
+    },
+    "organization": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 6,
+          "excerpt_or_review_note": "Page 6 names the Land and Building Department, Government of NCT of Delhi."
+        }
+      ]
+    },
+    "vacancy_count": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 6,
+          "excerpt_or_review_note": "Page 6 gives three vacancies and the UR/OBC reservation position."
+        }
+      ]
+    },
+    "published_on": {
+      "status": "not_stated",
+      "evidence": [
+        {
+          "page_number": 1,
+          "excerpt_or_review_note": "An explicit publication date was not confirmed from the notice text; portal upload metadata still needs review."
+        }
+      ]
+    },
+    "application_start": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 13,
+          "excerpt_or_review_note": "Page 13 lists online applications opening on 26 September 2026."
+        }
+      ]
+    },
+    "application_end": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 13,
+          "excerpt_or_review_note": "Page 13 gives the closing time as 18:00 on 16 October 2026."
+        }
+      ]
+    },
+    "application_fee_text": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 21,
+          "excerpt_or_review_note": "Page 21 gives the fee and the female, SC, ST and PwBD exemptions."
+        }
+      ]
+    },
+    "age_reference_date": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 13,
+          "excerpt_or_review_note": "Page 13 says eligibility in every respect is determined on the prescribed closing date."
+        }
+      ]
+    },
+    "min_age": {
+      "status": "not_stated",
+      "evidence": [
+        {
+          "page_number": 8,
+          "excerpt_or_review_note": "The post-specific age block lists upper-age limits but no minimum age."
+        }
+      ]
+    },
+    "max_age": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 8,
+          "excerpt_or_review_note": "Page 8 lists 30 years for UR and 33 years for OBC."
+        }
+      ]
+    },
+    "age_relaxations": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 8,
+          "excerpt_or_review_note": "Page 8 gives the OBC upper-age figure and additional PwBD relaxation; general conditions require separate review."
+        }
+      ]
+    },
+    "accepted_education": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 8,
+          "excerpt_or_review_note": "Page 8 requires a degree in Law from a recognized Institute or University."
+        }
+      ]
+    },
+    "minimum_percentage": {
+      "status": "not_stated",
+      "evidence": [
+        {
+          "page_number": 8,
+          "excerpt_or_review_note": "No minimum marks percentage is stated in the reviewed essential qualification."
+        }
+      ]
+    },
+    "domicile_states": {
+      "status": "not_stated",
+      "evidence": [
+        {
+          "page_number": 8,
+          "excerpt_or_review_note": "No general domicile-state restriction was identified; the special GNCTD OBC certificate rule is captured separately."
+        }
+      ]
+    },
+    "eligible_categories": {
+      "status": "not_stated",
+      "evidence": [
+        {
+          "page_number": 6,
+          "excerpt_or_review_note": "The reservation position is UR-02 and OBC-01; this is not treated as a closed list of all eligible applicants."
+        }
+      ]
+    },
+    "official_application_url": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 1,
+          "excerpt_or_review_note": "Page 1 directs applicants to the UPSC online recruitment application portal."
+        }
+      ]
+    },
+    "unmodeled_requirements": {
+      "status": "extracted",
+      "evidence": [
+        {
+          "page_number": 8,
+          "excerpt_or_review_note": "Page 8 contains experience and GNCTD OBC conditions that the current eligibility engine cannot fully evaluate."
+        },
+        {
+          "page_number": 21,
+          "excerpt_or_review_note": "Pages 21–22 contain conditional fee and age-relaxation rules that require more profile fields."
+        }
+      ]
+    }
+  },
+  "review_status": "candidate",
+  "reviewer_id": null,
+  "reviewed_at": null
+}

@@ -13,7 +13,7 @@ Each candidate records:
 - retrieval and latest-check timestamps with explicit time zones;
 - content type, byte size (maximum 10 MiB), SHA-256 and parser version;
 - normalized post, organization, vacancy, dates, fees, age, education, domicile,
-  category and application-link fields;
+  category, application-link and explicitly unmodeled requirements;
 - page-level evidence for each reviewed field; and
 - candidate / approved / rejected state with an audit reviewer label and time.
 
@@ -34,7 +34,11 @@ For approval, every key in REQUIRED_REVIEW_FIELDS needs a field review:
 Each disposition needs at least one page number and a short excerpt or review
 note. This makes missing age cut-offs, fees, dates and eligibility rules visible
 instead of silently filling them with defaults. The post title and organization
-must be explicitly extracted.
+must be explicitly extracted. Requirements that the current eligibility engine
+cannot evaluate (for example, experience, professional registration, subject-
+specific degrees, or post-specific physical standards) must be recorded in
+unmodeled_requirements. Any such requirement forces the rule engine to return
+needs_review rather than potentially_eligible.
 
 ## Validation endpoint
 
@@ -42,7 +46,7 @@ POST /api/v1/notices/provenance/check accepts a NoticeProvenance JSON object
 and returns review_gate_passed, freshness, age_seconds and issues.
 
 - Approval requires all field dispositions, evidence, reviewer label and review
-  timestamp.
+  timestamp, measured document size and SHA-256.
 - The source must be checked within the default seven-day operational freshness
   window. The limit is configurable in Python and is not a legal definition of
   whether an application is open.
@@ -52,7 +56,8 @@ and returns review_gate_passed, freshness, age_seconds and issues.
   does not prove that a vacancy is currently open or that any applicant is eligible.
 - The API receives metadata, not document bytes. It checks the SHA-256 format and
   declared size but does not recompute the hash or independently measure the file.
-  The future fetcher must compute both from the downloaded bytes.
+  The future fetcher must compute both from the downloaded bytes. Candidate
+  records may omit them, but they cannot pass the review gate.
 - The official application URL is stored as extracted data but is not checked
   against the recruitment-source host allow-list. Do not auto-open or publish it
   until a separately reviewed application-portal allow-list exists.

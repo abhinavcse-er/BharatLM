@@ -196,3 +196,21 @@ def test_inconsistent_age_range_is_rejected():
 def test_future_date_of_birth_is_rejected():
     with pytest.raises(ValidationError, match="future"):
         profile(date.today() + timedelta(days=1))
+
+
+
+def test_unmodeled_notice_requirements_prevent_a_positive_eligibility_result():
+    job = sample_job()
+    job.criteria.unmodeled_requirements = [
+        "Two years of legal work experience is required.",
+        "A post-specific professional qualification must be verified.",
+    ]
+    result = check_eligibility(profile(), job)
+    assert result.status == "needs_review"
+    assert result.reasons == []
+    assert any("not evaluated by the current rules engine" in warning for warning in result.warnings)
+
+
+def test_blank_unmodeled_requirement_is_rejected():
+    with pytest.raises(ValidationError, match="blank"):
+        JobCriteria(unmodeled_requirements=["   "])

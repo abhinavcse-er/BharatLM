@@ -148,12 +148,15 @@ Workflow badges report actual workflow status; they may show no status until the
 - `POST /api/v1/eligibility/check` — evaluate a profile against published criteria.
 - `POST /api/v1/notices/provenance/check` — validate official-source provenance, field-level evidence, human-review completeness and freshness; read-only and never publishes a job.
 
+The eligibility engine returns `needs_review` whenever a notice contains additional requirements that are not yet represented by deterministic applicant-profile fields (such as experience or professional registration).
+
 Job records must be sourced and verified; the initial version does not invent vacancies.
 
 ## Repository layout
 
 - `app/` — API, schemas, conservative eligibility rules, official-source allow-list and notice-provenance gate.
 - `data/official_sources.json` — curated government recruitment discovery entry points (manual review only; not a live vacancy feed).
+- `data/evaluation/candidates/` — source-linked notice extraction seeds awaiting human review; never treated as live vacancies.
 - `docs/NOTICE_REVIEW_WORKFLOW.md` — evidence, review and freshness requirements before any notice can be considered publishable.
 - `tests/` — automated API, eligibility, tokenizer and model tests.
 - `research/` — Wikidata dataset builder, BPE/character tokenizers, Transformer, training, generation and corpus preparation.

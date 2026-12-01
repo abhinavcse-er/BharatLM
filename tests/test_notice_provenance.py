@@ -1,4 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
+import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -147,6 +149,13 @@ def test_approved_notice_needs_evidence_for_each_field():
         NoticeProvenance.model_validate(payload)
 
 
+def test_approved_notice_requires_measured_document_size_and_hash():
+    payload = make_approved_notice().model_dump()
+    payload["content_sha256"] = None
+    with pytest.raises(ValidationError, match="content_sha256"):
+        NoticeProvenance.model_validate(payload)
+
+
 def test_invalid_document_hash_is_rejected():
     notice = make_approved_notice()
     payload = notice.model_dump()
@@ -185,6 +194,27 @@ def test_naive_timestamps_are_rejected():
     payload["retrieved_at"] = datetime(2026, 12, 1, 20, 0)
     with pytest.raises(ValidationError, match="timezone"):
         NoticeProvenance.model_validate(payload)
+
+
+def test_upsc_law_officer_candidate_fixture_stays_unapproved_and_flags_unmodeled_rules():
+    fixture = (
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "evaluation"
+        / "candidates"
+        / "upsc_advt_12_2026_law_officer.json"
+    )
+    notice = NoticeProvenance.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
+    report = validate_notice_provenance(
+        notice,
+        now=datetime.fromisoformat("2026-12-02T00:45:13+05:30"),
+    )
+    assert notice.review_status == "candidate"
+    assert notice.fields.unmodeled_requirements
+    assert report.freshness == "fresh"
+    assert report.review_gate_passed is False
+    assert any("human approval" in issue.lower() for issue in report.issues)
+    assert any("SHA-256" in issue for issue in report.issues)
 
 
 def test_validation_endpoint_is_read_only_and_reports_candidate_state():

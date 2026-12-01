@@ -124,6 +124,13 @@ def check_eligibility(
         elif profile.domicile_state.casefold() not in _casefold_set(criteria.domicile_states):
             reasons.append("Applicant domicile does not match the listed eligible state(s).")
 
+    if criteria.unmodeled_requirements:
+        review_required = True
+        warnings.append(
+            "Additional notice requirements are not evaluated by the current rules engine and need manual review: "
+            + "; ".join(criteria.unmodeled_requirements)
+        )
+
     if not job.verified_official_source:
         review_required = True
         warnings.append("This job record is not marked as verified from an official source.")

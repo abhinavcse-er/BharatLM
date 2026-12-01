@@ -30,6 +30,7 @@ REQUIRED_REVIEW_FIELDS = (
     "domicile_states",
     "eligible_categories",
     "official_application_url",
+    "unmodeled_requirements",
 )
 
 
@@ -74,6 +75,7 @@ class ExtractedNoticeFields(BaseModel):
     domicile_states: list[str] = Field(default_factory=list)
     eligible_categories: list[str] = Field(default_factory=list)
     official_application_url: HttpUrl | None = None
+    unmodeled_requirements: list[str] = Field(default_factory=list, max_length=20)
 
     @field_validator("age_relaxations")
     @classmethod
@@ -93,7 +95,7 @@ class ExtractedNoticeFields(BaseModel):
             normalized[key] = years
         return normalized
 
-    @field_validator("accepted_education", "domicile_states", "eligible_categories")
+    @field_validator("accepted_education", "domicile_states", "eligible_categories", "unmodeled_requirements")
     @classmethod
     def normalize_nonblank_lists(cls, values: list[str]) -> list[str]:
         normalized = [value.strip() for value in values]
@@ -144,8 +146,8 @@ class NoticeProvenance(BaseModel):
     retrieved_at: datetime
     last_checked_at: datetime
     content_type: Literal["application/pdf", "text/html", "application/xhtml+xml"]
-    document_size_bytes: int = Field(gt=0, le=10_485_760)
-    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    document_size_bytes: int | None = Field(default=None, gt=0, le=10_485_760)
+    content_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     parser_version: str = Field(min_length=1, max_length=80)
     fields: ExtractedNoticeFields
     field_reviews: dict[str, FieldReview] = Field(default_factory=dict)
@@ -200,6 +202,8 @@ class NoticeProvenance(BaseModel):
                 )
             if self.reviewer_id is None or self.reviewed_at is None:
                 raise ValueError("approved notices require reviewer_id and reviewed_at")
+            if self.document_size_bytes is None or self.content_sha256 is None:
+                raise ValueError("approved notices require measured document_size_bytes and content_sha256")
             if self.reviewed_at < self.last_checked_at:
                 raise ValueError("approved notices must be reviewed after the latest source check")
             for required_text in ("post_title", "organization"):
@@ -258,6 +262,8 @@ def validate_notice_provenance(
 
     if notice.review_status != "approved":
         issues.append("Notice has not completed human approval.")
+    if notice.document_size_bytes is None or notice.content_sha256 is None:
+        issues.append("Document size/SHA-256 metadata is missing; source bytes have not been integrity-checked.")
 
     age_seconds: int | None = None
     freshness: Literal["fresh", "stale", "unknown"] = "unknown"

@@ -53,6 +53,8 @@ class JobCriteria(BaseModel):
     accepted_education: list[EducationLevel] = Field(default_factory=list)
     minimum_percentage: float | None = Field(default=None, ge=0, le=100)
     domicile_states: list[str] = Field(default_factory=list)
+    # Criteria not yet represented by deterministic profile fields must block a positive match.
+    unmodeled_requirements: list[str] = Field(default_factory=list, max_length=20)
 
     @field_validator("age_relaxation_years")
     @classmethod
@@ -67,7 +69,7 @@ class JobCriteria(BaseModel):
             normalized[key] = years
         return normalized
 
-    @field_validator("eligible_categories", "domicile_states")
+    @field_validator("eligible_categories", "domicile_states", "unmodeled_requirements")
     @classmethod
     def normalize_lists(cls, values: list[str]) -> list[str]:
         normalized = [value.strip() for value in values]
