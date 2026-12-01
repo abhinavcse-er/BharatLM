@@ -146,13 +146,15 @@ Workflow badges report actual workflow status; they may show no status until the
 - `GET /health` — service health.
 - `GET /api/v1/jobs` — indexed jobs (initially empty).
 - `POST /api/v1/eligibility/check` — evaluate a profile against published criteria.
+- `POST /api/v1/notices/provenance/check` — validate official-source provenance, field-level evidence, human-review completeness and freshness; read-only and never publishes a job.
 
 Job records must be sourced and verified; the initial version does not invent vacancies.
 
 ## Repository layout
 
-- `app/` — API, schemas, conservative eligibility rules and the official-source URL allow-list.
+- `app/` — API, schemas, conservative eligibility rules, official-source allow-list and notice-provenance gate.
 - `data/official_sources.json` — curated government recruitment discovery entry points (manual review only; not a live vacancy feed).
+- `docs/NOTICE_REVIEW_WORKFLOW.md` — evidence, review and freshness requirements before any notice can be considered publishable.
 - `tests/` — automated API, eligibility, tokenizer and model tests.
 - `research/` — Wikidata dataset builder, BPE/character tokenizers, Transformer, training, generation and corpus preparation.
 - `data/` — tiny training smoke corpus, source manifest, [Dataset v1 plan](data/DATASET_V1.md) and [dataset guide](data/DATASET_GUIDE.md).
