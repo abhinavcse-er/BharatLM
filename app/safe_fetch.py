@@ -255,11 +255,13 @@ def fetch_official_document(
                 raise SafeFetchError("Compressed responses are not accepted.")
 
             content_length = response.getheader("Content-Length")
+            expected_content_length: int | None = None
             if content_length is not None:
                 content_length = content_length.strip()
                 if not content_length.isdecimal():
                     raise SafeFetchError("Content-Length is invalid.")
-                if int(content_length) > max_bytes:
+                expected_content_length = int(content_length)
+                if expected_content_length > max_bytes:
                     raise SafeFetchError("Document exceeds the configured download-size limit.")
 
             try:
@@ -270,6 +272,8 @@ def fetch_official_document(
                 raise SafeFetchError("Document server returned a non-byte response body.")
             if len(body) > max_bytes:
                 raise SafeFetchError("Document exceeds the configured download-size limit.")
+            if expected_content_length is not None and len(body) != expected_content_length:
+                raise SafeFetchError("Downloaded body length does not match Content-Length.")
             if not body:
                 raise SafeFetchError("Document response is empty.")
 
