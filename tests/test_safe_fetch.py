@@ -332,3 +332,13 @@ def test_fetch_limits_cannot_be_relaxed_beyond_policy(kwargs):
             [FakeResponse(headers={"Content-Type": "application/pdf"})],
             **kwargs,
         )
+
+
+def test_body_length_must_match_content_length():
+    response = FakeResponse(
+        headers={"Content-Type": "application/pdf", "Content-Length": "20"},
+        body=b"short",
+    )
+    with pytest.raises(SafeFetchError, match="does not match Content-Length"):
+        fetch("https://portal.gov.in/notice.pdf", [response])
+    assert response.closed
