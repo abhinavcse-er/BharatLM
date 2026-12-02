@@ -342,3 +342,17 @@ def test_body_length_must_match_content_length():
     with pytest.raises(SafeFetchError, match="does not match Content-Length"):
         fetch("https://portal.gov.in/notice.pdf", [response])
     assert response.closed
+
+
+def test_unknown_source_id_is_rejected_before_dns():
+    resolver, factory, resolved, connections, _ = make_harness([FakeResponse()])
+    with pytest.raises(SafeFetchError, match="Unknown official source ID"):
+        fetch_official_document(
+            "not-registered",
+            "https://portal.gov.in/notice.pdf",
+            sources=(make_test_source("portal.gov.in"),),
+            resolver=resolver,
+            connection_factory=factory,
+        )
+    assert resolved == []
+    assert connections == []
