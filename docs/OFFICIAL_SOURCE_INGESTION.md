@@ -1,7 +1,9 @@
 # Official recruitment source registry and ingestion policy
 
 **Registry:** [`data/official_sources.json`](../data/official_sources.json)  
-**Validation code:** [`app/source_registry.py`](../app/source_registry.py)
+**Validation code:** [`app/source_registry.py`](../app/source_registry.py)  
+**Bounded downloader:** [`app/safe_fetch.py`](../app/safe_fetch.py)  
+**Downloader security notes:** [`docs/SAFE_OFFICIAL_DOCUMENT_FETCHER.md`](SAFE_OFFICIAL_DOCUMENT_FETCHER.md)
 
 ## What is included
 
@@ -18,16 +20,20 @@ The source list was checked against the linked official pages on 30 November 202
 
 ## Current implementation boundary
 
-This change does **not** crawl the portals, download PDFs, extract vacancies, or create job records. It provides:
+The source registry itself does **not** crawl portals, discover vacancies or create job records. A separate bounded single-document downloader is now available for explicit allow-listed URLs; it does not crawl, parse, approve or publish notices. It provides:
 
 1. Stable source IDs and discovery URLs.
 2. Exact HTTPS host allow-lists.
 3. A small validation function for candidate document URLs.
 4. Tests for HTTP, credentials, non-standard ports, lookalike domains and unlisted regional hosts.
+5. A separate fetcher with per-redirect allow-list checks, DNS public-IP validation and connection pinning, TLS hostname verification, a 10 MiB cap, timeouts and strict content-type handling.
 
 A URL passing the allow-list check is only a candidate document. It is not a verified vacancy and must not be shown as an open job.
 
-## Requirements before enabling automated fetching
+## Requirements before enabling scheduled or bulk ingestion
+
+The bounded fetcher only downloads one explicitly supplied URL. It does not discover links, schedule crawls, persist documents, or parse notices. Review [the downloader security notes](SAFE_OFFICIAL_DOCUMENT_FETCHER.md) before extending it.
+
 
 A future fetcher must:
 
