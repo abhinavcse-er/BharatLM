@@ -9,7 +9,7 @@ from app.safe_fetch import SafeFetchError, fetch_official_document
 from app.source_registry import OfficialSource
 
 
-def test_source(*hosts):
+def make_test_source(*hosts):
     return OfficialSource(
         id="test-source",
         name="Test Recruitment Authority",
@@ -89,7 +89,7 @@ def fetch(url, responses, *, hosts=("portal.gov.in",), dns_answers=None, **kwarg
     result = fetch_official_document(
         "test-source",
         url,
-        sources=(test_source(*hosts),),
+        sources=(make_test_source(*hosts),),
         resolver=resolver,
         connection_factory=factory,
         **kwargs,
@@ -156,7 +156,7 @@ def test_unsafe_url_forms_are_rejected_before_dns(url):
         fetch_official_document(
             "test-source",
             url,
-            sources=(test_source("portal.gov.in"),),
+            sources=(make_test_source("portal.gov.in"),),
             resolver=resolver,
             connection_factory=factory,
         )
@@ -170,7 +170,7 @@ def test_unlisted_exact_host_is_rejected():
         fetch_official_document(
             "test-source",
             "https://portal.gov.in.attacker.example/notice",
-            sources=(test_source("portal.gov.in"),),
+            sources=(make_test_source("portal.gov.in"),),
             resolver=resolver,
             connection_factory=factory,
         )
@@ -188,7 +188,7 @@ def test_non_public_dns_destination_is_blocked(ip):
         fetch_official_document(
             "test-source",
             "https://portal.gov.in/notice.pdf",
-            sources=(test_source("portal.gov.in"),),
+            sources=(make_test_source("portal.gov.in"),),
             resolver=resolver,
             connection_factory=factory,
         )
@@ -205,7 +205,7 @@ def test_mixed_public_and_private_dns_answers_are_all_rejected():
         fetch_official_document(
             "test-source",
             "https://portal.gov.in/notice.pdf",
-            sources=(test_source("portal.gov.in"),),
+            sources=(make_test_source("portal.gov.in"),),
             resolver=resolver,
             connection_factory=factory,
         )
@@ -219,7 +219,7 @@ def test_redirect_to_unlisted_host_is_blocked_before_second_connection():
         fetch_official_document(
             "test-source",
             "https://portal.gov.in/notice",
-            sources=(test_source("portal.gov.in"),),
+            sources=(make_test_source("portal.gov.in"),),
             resolver=resolver,
             connection_factory=factory,
         )
@@ -293,7 +293,7 @@ def test_redirect_count_is_bounded():
         fetch_official_document(
             "test-source",
             "https://portal.gov.in/0",
-            sources=(test_source("portal.gov.in"),),
+            sources=(make_test_source("portal.gov.in"),),
             resolver=resolver,
             connection_factory=factory,
         )
@@ -307,7 +307,7 @@ def test_redirect_loop_is_detected():
         fetch_official_document(
             "test-source",
             "https://portal.gov.in/start",
-            sources=(test_source("portal.gov.in"),),
+            sources=(make_test_source("portal.gov.in"),),
             resolver=resolver,
             connection_factory=factory,
         )
