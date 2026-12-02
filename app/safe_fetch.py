@@ -195,7 +195,10 @@ def fetch_official_document(
 
         sources = load_source_registry()
     # Fail early for unknown source IDs, before parsing or resolving any URL.
-    get_source(source_id, sources)
+    try:
+        get_source(source_id, sources)
+    except KeyError as exc:
+        raise SafeFetchError(f"Unknown official source ID: {source_id}.") from exc
 
     resolve = resolver or socket.getaddrinfo
     make_connection = connection_factory or (
