@@ -214,3 +214,18 @@ def test_unmodeled_notice_requirements_prevent_a_positive_eligibility_result():
 def test_blank_unmodeled_requirement_is_rejected():
     with pytest.raises(ValidationError, match="blank"):
         JobCriteria(unmodeled_requirements=["   "])
+
+
+
+def test_unmapped_applicant_category_requires_review_when_relaxation_rules_exist():
+    job = sample_job()
+    job.criteria.age_relaxation_years = {"OBC-NCL": 3, "SC": 5}
+    result = check_eligibility(profile(date(1995, 12, 31), category="EWS"), job)
+    assert result.status == "needs_review"
+    assert result.reasons == []
+    assert any("No configured age-relaxation rule matches" in warning for warning in result.warnings)
+
+
+def test_category_relaxation_mapping_does_not_treat_case_variants_as_distinct():
+    with pytest.raises(ValidationError, match="duplicate"):
+        JobCriteria(age_relaxation_years={"OBC": 3, " obc ": 5})
