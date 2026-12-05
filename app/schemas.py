@@ -66,6 +66,9 @@ class JobCriteria(BaseModel):
                 raise ValueError("age-relaxation category must not be blank")
             if years < 0 or years > 100:
                 raise ValueError("age relaxation must be between 0 and 100 years")
+            folded_key = key.casefold()
+            if any(existing.casefold() == folded_key for existing in normalized):
+                raise ValueError("duplicate age-relaxation category after case normalization")
             normalized[key] = years
         return normalized
 
