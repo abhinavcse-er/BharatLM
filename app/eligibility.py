@@ -79,6 +79,16 @@ def check_eligibility(
                 review_required = True
                 warnings.append("Applicant category is missing, so category-based maximum-age relaxation could not be checked.")
             else:
+                configured_categories = {
+                    category.strip().casefold()
+                    for category in criteria.age_relaxation_years
+                }
+                if configured_categories and profile.category.casefold() not in configured_categories:
+                    review_required = True
+                    warnings.append(
+                        "No configured age-relaxation rule matches the supplied applicant category; "
+                        "confirm the notification's category-specific age rules."
+                    )
                 max_age = criteria.max_age + _category_relaxation(profile, job)
                 if age > max_age:
                     reasons.append(
