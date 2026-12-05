@@ -87,13 +87,14 @@ def check_eligibility(
                     review_required = True
                     warnings.append(
                         "No configured age-relaxation rule matches the supplied applicant category; "
-                        "confirm the notification's category-specific age rules."
+                        "maximum-age eligibility was not decided."
                     )
-                max_age = criteria.max_age + _category_relaxation(profile, job)
-                if age > max_age:
-                    reasons.append(
-                        f"Age {age} exceeds the maximum age of {max_age} after the configured category relaxation."
-                    )
+                else:
+                    max_age = criteria.max_age + _category_relaxation(profile, job)
+                    if age > max_age:
+                        reasons.append(
+                            f"Age {age} exceeds the maximum age of {max_age} after the configured category relaxation."
+                        )
 
     if not criteria.accepted_education:
         review_required = True
