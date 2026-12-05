@@ -1,6 +1,11 @@
 from fastapi import FastAPI
 from app.schemas import EligibilityRequest, EligibilityResult
 from app.eligibility import check_eligibility
+from app.notice_provenance import (
+    NoticeProvenance,
+    NoticeValidationReport,
+    validate_notice_provenance,
+)
 
 app = FastAPI(
     title="BharatLM API",
@@ -25,3 +30,12 @@ def list_jobs():
 @app.post("/api/v1/eligibility/check", response_model=EligibilityResult)
 def eligibility_check(payload: EligibilityRequest):
     return check_eligibility(payload.profile, payload.job)
+
+
+@app.post(
+    "/api/v1/notices/provenance/check",
+    response_model=NoticeValidationReport,
+)
+def notice_provenance_check(payload: NoticeProvenance):
+    """Validate provenance and review completeness without saving or publishing."""
+    return validate_notice_provenance(payload)
