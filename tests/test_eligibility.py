@@ -39,7 +39,6 @@ def test_age_calculation_before_and_after_birthday():
     assert age_on(date(2000, 12, 20), date(2026, 12, 20)) == 26
 
 
-
 def test_leap_day_birth_requires_notice_specific_review_in_non_leap_year():
     job = sample_job()
     job.criteria.age_reference_date = date(2025, 2, 28)
@@ -47,6 +46,7 @@ def test_leap_day_birth_requires_notice_specific_review_in_non_leap_year():
     assert result.status == "needs_review"
     assert result.age_on_reference_date == 20
     assert any("29 February" in warning for warning in result.warnings)
+
 
 def test_age_on_rejects_a_date_before_birth():
     with pytest.raises(ValueError, match="cannot be after"):
@@ -183,6 +183,15 @@ def test_expired_application_deadline_is_flagged_without_rewriting_eligibility()
     assert any("deadline" in warning for warning in result.warnings)
 
 
+def test_missing_application_deadline_requires_review():
+    job = sample_job()
+    job.application_end = None
+    result = check_eligibility(profile(), job)
+    assert result.status == "needs_review"
+    assert result.reasons == []
+    assert any("application deadline is missing" in warning for warning in result.warnings)
+
+
 def test_negative_age_relaxation_is_rejected():
     with pytest.raises(ValidationError):
         JobCriteria(age_relaxation_years={"OBC": -1})
@@ -196,7 +205,6 @@ def test_inconsistent_age_range_is_rejected():
 def test_future_date_of_birth_is_rejected():
     with pytest.raises(ValidationError, match="future"):
         profile(date.today() + timedelta(days=1))
-
 
 
 def test_unmodeled_notice_requirements_prevent_a_positive_eligibility_result():
@@ -214,7 +222,6 @@ def test_unmodeled_notice_requirements_prevent_a_positive_eligibility_result():
 def test_blank_unmodeled_requirement_is_rejected():
     with pytest.raises(ValidationError, match="blank"):
         JobCriteria(unmodeled_requirements=["   "])
-
 
 
 def test_unmapped_applicant_category_requires_review_when_relaxation_rules_exist():
