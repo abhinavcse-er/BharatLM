@@ -49,8 +49,6 @@ def test_health_reports_tokenizer_from_checkpoint_type(monkeypatch):
     assert response.status_code == 200
     payload = response.json()
     assert payload["tokenizer"] == "bpe"
-    assert payload["top_k"] == 4
-    assert payload["truncated_prompt_tokens"] == 7
     assert payload["steps"] == 1500
     assert payload["block_size"] == 32
     assert payload["parameter_count"] == 5
@@ -82,7 +80,7 @@ def test_generate_preserves_original_prompt_when_context_is_truncated(monkeypatc
     prompt = "abcdefghijkl"
     response = TestClient(main.app).post(
         "/v1/generate",
-        json={"prompt": prompt, "max_new_tokens": 4, "temperature": 0.8},
+        json={"prompt": prompt, "max_new_tokens": 4, "temperature": 0.8, "top_k": 4},
     )
 
     assert response.status_code == 200
@@ -94,6 +92,8 @@ def test_generate_preserves_original_prompt_when_context_is_truncated(monkeypatc
     assert payload["context_tokens"] == 5
     assert payload["prompt_truncated"] is True
     assert payload["tokenizer"] == "bpe"
+    assert payload["top_k"] == 4
+    assert payload["truncated_prompt_tokens"] == 7
 
 
 def test_generate_rejects_empty_prompt():
