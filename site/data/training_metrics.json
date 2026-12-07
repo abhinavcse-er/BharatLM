@@ -1,0 +1,25 @@
+{
+  "status": "completed",
+  "device": "cpu",
+  "tokenizer": "bpe",
+  "vocabulary_size": 512,
+  "dataset_version": "1.0.0",
+  "dataset_sha256": "2aa0e9a62323a2160f97672b29fe9b6dd1e3699c02b6ed9c636ef7e1e5d55133",
+  "training_tokens": 98721,
+  "validation_tokens": 11127,
+  "validation_source": "artifacts/dataset/validation.txt",
+  "steps": 1500,
+  "final_metrics": {
+    "train": {
+      "loss": 2.76148943901062,
+      "perplexity": 15.823393384824927
+    },
+    "val": {
+      "loss": 2.9509099960327148,
+      "perplexity": 19.123347983476865
+    }
+  },
+  "checkpoint": "bharatlm_dataset_v1.pt",
+  "tokenizer_file": "bharatlm_dataset_v1.tokenizer.json",
+  "warning": "Small educational Transformer trained on a bounded bilingual entity-description subset. This is not a foundation model or an independent quality benchmark."
+}
