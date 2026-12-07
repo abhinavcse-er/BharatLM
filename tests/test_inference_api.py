@@ -36,8 +36,11 @@ def test_health_reports_tokenizer_from_checkpoint_type(monkeypatch):
         "_model_info",
         {
             "tokenizer_type": "bpe",
+            "tokenizer": "bpe",
             "steps": 1500,
             "vocabulary_size": 512,
+            "block_size": 32,
+            "parameter_count": 5,
             "final_metrics": {"val": {"loss": 2.95, "perplexity": 19.12}},
         },
     )
