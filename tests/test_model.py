@@ -37,3 +37,17 @@ def test_generate_rejects_non_positive_temperature():
     model = tiny_model()
     with pytest.raises(ValueError, match="temperature"):
         model.generate(torch.tensor([[1, 2]]), max_new_tokens=1, temperature=0)
+
+
+
+def test_generate_supports_top_k_sampling():
+    model = tiny_model()
+    result = model.generate(torch.tensor([[1, 2, 3]]), max_new_tokens=2, temperature=0.8, top_k=1)
+    assert result.shape == (1, 5)
+    assert torch.all((result >= 0) & (result < 12))
+
+
+def test_generate_rejects_non_positive_top_k():
+    model = tiny_model()
+    with pytest.raises(ValueError, match="top_k"):
+        model.generate(torch.tensor([[1, 2]]), max_new_tokens=1, top_k=0)
