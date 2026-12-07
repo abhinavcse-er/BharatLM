@@ -180,6 +180,8 @@ def main():
         "validation_tokens": len(val_ids),
         "dataset_version": dataset_report.get("dataset_version") if dataset_report else None,
         "dataset_sha256": dataset_sha256,
+        "tokenizer": args.tokenizer,
+        "model_config": model_config,
         "final_metrics": final_metrics,
     }
     torch.save(
@@ -206,6 +208,7 @@ def main():
         "validation_tokens": len(val_ids),
         "validation_source": validation_source,
         "steps": args.steps,
+        "model_config": model_config,
         "final_metrics": final_metrics,
         "checkpoint": output.name,
         "tokenizer_file": tokenizer_path.name,
