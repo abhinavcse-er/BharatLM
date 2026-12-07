@@ -49,6 +49,8 @@ def test_health_reports_tokenizer_from_checkpoint_type(monkeypatch):
     assert response.status_code == 200
     payload = response.json()
     assert payload["tokenizer"] == "bpe"
+    assert payload["top_k"] == 4
+    assert payload["truncated_prompt_tokens"] == 7
     assert payload["steps"] == 1500
     assert payload["block_size"] == 32
     assert payload["parameter_count"] == 5
@@ -66,10 +68,11 @@ def test_generate_preserves_original_prompt_when_context_is_truncated(monkeypatc
     class StubModel:
         block_size = 5
 
-        def generate(self, start, max_new_tokens, temperature):
+        def generate(self, start, max_new_tokens, temperature, top_k):
             assert start.tolist() == [[8, 9, 10, 11, 12]]
             assert max_new_tokens == 4
             assert temperature == 0.8
+            assert top_k == 4
             return torch.cat([start, torch.tensor([[999]])], dim=1)
 
     monkeypatch.setattr(main, "_model", StubModel())
