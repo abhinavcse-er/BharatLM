@@ -18,8 +18,8 @@ from research.tokenizer import BPETokenizer, CharTokenizer
 ROOT = Path(__file__).resolve().parents[1]
 CHECKPOINT = Path(os.getenv("BHARATLM_CHECKPOINT", str(ROOT / "models/latest/bharatlm_dataset_v1.pt")))
 ALLOWED_ORIGIN = os.getenv("BHARATLM_ALLOWED_ORIGIN", "https://abhinavcse-er.github.io")
-_model = None
-_tokenizer = None
+_model: BharatLM | None = None
+_tokenizer: BPETokenizer | CharTokenizer | None = None
 _model_info: dict = {}
 _load_error: str | None = None
 _rate_lock = threading.Lock()
@@ -29,7 +29,7 @@ RATE_WINDOW_SECONDS = 60
 
 app = FastAPI(
     title="BharatLM Inference API",
-    version="0.1.0",
+    version="0.2.0",
     description="Prompt-based generation from the small Hindi-English BharatLM research checkpoint.",
 )
 app.add_middleware(
@@ -44,9 +44,11 @@ class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=1000)
     max_new_tokens: int = Field(default=48, ge=1, le=80)
     temperature: float = Field(default=0.8, gt=0.05, le=1.5)
+    top_k: int = Field(default=40, ge=1, le=100)
 
 
 def load_checkpoint() -> None:
+    """Load the model and tokenizer together; never report ready for a partial load."""
     global _model, _tokenizer, _model_info, _load_error
     try:
         if not CHECKPOINT.is_file():
@@ -64,17 +66,29 @@ def load_checkpoint() -> None:
             tokenizer = CharTokenizer.load(tokenizer_path)
         else:
             raise ValueError(f"Unsupported tokenizer type: {tokenizer_type}")
+
         config = checkpoint.get("model_config")
         if config is None:
             config = {**checkpoint.get("config", {}), "block_size": checkpoint["block_size"]}
         model = BharatLM(checkpoint["vocab_size"], **config)
         model.load_state_dict(checkpoint["model_state"])
         model.eval()
+
+        training_info = checkpoint.get("training", {})
+        _model_info = {
+            **training_info,
+            "tokenizer": training_info.get("tokenizer") or tokenizer_type,
+            "tokenizer_type": tokenizer_type,
+            "vocabulary_size": tokenizer.vocab_size,
+            "block_size": model.block_size,
+            "model_config": config,
+            "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
+        }
         _model, _tokenizer = model, tokenizer
-        _model_info = checkpoint.get("training", {})
         _load_error = None
     except Exception as exc:  # Keep the HTTP process alive so health checks can explain setup errors.
         _model = _tokenizer = None
+        _model_info = {}
         _load_error = f"{type(exc).__name__}: {exc}"
 
 
@@ -91,12 +105,22 @@ def root() -> dict:
 @app.get("/health")
 def health() -> dict:
     if _model is None or _tokenizer is None:
-        raise HTTPException(status_code=503, detail={"status": "model_not_ready", "reason": _load_error})
+        raise HTTPException(
+            status_code=503,
+            detail={"status": "model_not_ready", "reason": _load_error},
+        )
+    validation = (_model_info.get("final_metrics") or {}).get("val") or {}
     return {
         "status": "ready",
         "model": "BharatLM educational Hindi-English Transformer",
-        "tokenizer": _model_info.get("tokenizer", "unknown"),
+        "tokenizer": _model_info.get("tokenizer", _model_info.get("tokenizer_type", "unknown")),
+        "vocabulary_size": _model_info.get("vocabulary_size"),
         "steps": _model_info.get("steps"),
+        "block_size": _model_info.get("block_size"),
+        "parameter_count": _model_info.get("parameter_count"),
+        "dataset_version": _model_info.get("dataset_version"),
+        "validation_loss": validation.get("loss"),
+        "validation_perplexity": validation.get("perplexity"),
         "device": "cpu",
         "warning": "Small research baseline; responses may be incoherent or incorrect.",
     }
@@ -106,6 +130,7 @@ def health() -> dict:
 def generate(body: GenerateRequest, request: Request) -> dict:
     if _model is None or _tokenizer is None:
         raise HTTPException(status_code=503, detail="Model is not loaded. Check /health.")
+
     client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
     with _rate_lock:
@@ -116,19 +141,39 @@ def generate(body: GenerateRequest, request: Request) -> dict:
             raise HTTPException(status_code=429, detail="Rate limit: maximum 10 requests per minute.")
         bucket.append(now)
 
-    token_ids = _tokenizer.encode(body.prompt)
-    if not token_ids:
+    try:
+        prompt_ids = _tokenizer.encode(body.prompt)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not prompt_ids:
         raise HTTPException(status_code=422, detail="Prompt produced no tokens.")
-    token_ids = token_ids[-_model.block_size:]
-    start = torch.tensor([token_ids], dtype=torch.long)
+
+    # The Transformer has a fixed context window. Preserve the newest context for
+    # generation, but keep the original prompt intact in the API response.
+    context_ids = prompt_ids[-_model.block_size:]
+    prompt_truncated = len(context_ids) < len(prompt_ids)
+    start = torch.tensor([context_ids], dtype=torch.long)
     with torch.inference_mode():
-        result = _model.generate(start, body.max_new_tokens, body.temperature)[0].tolist()
-    completion = _tokenizer.decode(result[len(token_ids):])
+        result = _model.generate(
+            start, body.max_new_tokens, body.temperature, top_k=body.top_k
+        )[0].tolist()
+
+    generated_ids = result[len(context_ids):]
+    completion = _tokenizer.decode(generated_ids)
     return {
         "prompt": body.prompt,
         "completion": completion,
-        "text": _tokenizer.decode(result),
-        "generated_tokens": body.max_new_tokens,
+        "text": body.prompt + completion,
+        "generated_tokens": len(generated_ids),
+        "context_tokens": len(context_ids),
+        "prompt_tokens": len(prompt_ids),
+        "truncated_prompt_tokens": len(prompt_ids) - len(context_ids),
+        "prompt_truncated": prompt_truncated,
         "model": "BharatLM educational Hindi-English Transformer",
-        "warning": "Experimental output only. This small model can produce gibberish and is not a reliable assistant.",
+        "tokenizer": _model_info.get("tokenizer", _model_info.get("tokenizer_type", "unknown")),
+        "top_k": body.top_k,
+        "warning": (
+            "Experimental output only. This small model can produce gibberish and is not "
+            "a reliable assistant."
+        ),
     }

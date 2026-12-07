@@ -78,9 +78,14 @@ jobs:
               },
               "generation_preview": generation,
           }
-          Path("site/data").mkdir(parents=True, exist_ok=True)
-          Path("site/data/model-output.json").write_text(
-              json.dumps(payload, ensure_ascii=False, indent=2) + "\\n",
+          output = Path("site/data")
+          output.mkdir(parents=True, exist_ok=True)
+          (output / "model-output.json").write_text(
+              json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          (output / "training_metrics.json").write_text(
+              json.dumps(metrics, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           print(json.dumps({

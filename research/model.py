@@ -109,14 +109,28 @@ class BharatLM(nn.Module):
         return logits, loss
 
     @torch.no_grad()
-    def generate(self, idx: torch.Tensor, max_new_tokens: int, temperature: float = 1.0):
+    def generate(
+        self,
+        idx: torch.Tensor,
+        max_new_tokens: int,
+        temperature: float = 1.0,
+        top_k: int | None = 40,
+    ):
+        """Sample continuations, optionally filtering to the top-k next-token logits."""
         if temperature <= 0:
             raise ValueError("temperature must be greater than zero")
+        if top_k is not None and top_k < 1:
+            raise ValueError("top_k must be positive or None")
+
         self.eval()
         for _ in range(max_new_tokens):
             context = idx[:, -self.block_size:]
             logits, _ = self(context)
             next_logits = logits[:, -1, :] / temperature
+            if top_k is not None:
+                k = min(top_k, next_logits.size(-1))
+                threshold = torch.topk(next_logits, k, dim=-1).values[:, -1, None]
+                next_logits = next_logits.masked_fill(next_logits < threshold, float("-inf"))
             probs = F.softmax(next_logits, dim=-1)
             next_token = torch.multinomial(probs, num_samples=1)
             idx = torch.cat((idx, next_token), dim=1)
