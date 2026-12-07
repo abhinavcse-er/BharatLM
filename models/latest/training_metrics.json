@@ -4,19 +4,26 @@
   "tokenizer": "bpe",
   "vocabulary_size": 512,
   "dataset_version": "1.0.0",
-  "dataset_sha256": "2aa0e9a62323a2160f97672b29fe9b6dd1e3699c02b6ed9c636ef7e1e5d55133",
-  "training_tokens": 98721,
-  "validation_tokens": 11127,
+  "dataset_sha256": "71d89f0142f47022a5658a463e627c5e6664bf8004cab496cf0b788b58968bcc",
+  "training_tokens": 98257,
+  "validation_tokens": 11429,
   "validation_source": "artifacts/dataset/validation.txt",
   "steps": 1500,
+  "model_config": {
+    "d_model": 64,
+    "n_heads": 4,
+    "n_layers": 2,
+    "block_size": 32,
+    "dropout": 0.1
+  },
   "final_metrics": {
     "train": {
-      "loss": 2.76148943901062,
-      "perplexity": 15.823393384824927
+      "loss": 2.7762038230896,
+      "perplexity": 16.057946291332513
     },
     "val": {
-      "loss": 2.9509099960327148,
-      "perplexity": 19.123347983476865
+      "loss": 2.8348934173583986,
+      "perplexity": 17.028585252072688
     }
   },
   "checkpoint": "bharatlm_dataset_v1.pt",
