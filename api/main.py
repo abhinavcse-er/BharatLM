@@ -44,6 +44,7 @@ class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=1000)
     max_new_tokens: int = Field(default=48, ge=1, le=80)
     temperature: float = Field(default=0.8, gt=0.05, le=1.5)
+    top_k: int = Field(default=40, ge=1, le=100)
 
 
 def load_checkpoint() -> None:
@@ -140,7 +141,10 @@ def generate(body: GenerateRequest, request: Request) -> dict:
             raise HTTPException(status_code=429, detail="Rate limit: maximum 10 requests per minute.")
         bucket.append(now)
 
-    prompt_ids = _tokenizer.encode(body.prompt)
+    try:
+        prompt_ids = _tokenizer.encode(body.prompt)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not prompt_ids:
         raise HTTPException(status_code=422, detail="Prompt produced no tokens.")
 
@@ -150,7 +154,9 @@ def generate(body: GenerateRequest, request: Request) -> dict:
     prompt_truncated = len(context_ids) < len(prompt_ids)
     start = torch.tensor([context_ids], dtype=torch.long)
     with torch.inference_mode():
-        result = _model.generate(start, body.max_new_tokens, body.temperature)[0].tolist()
+        result = _model.generate(
+            start, body.max_new_tokens, body.temperature, top_k=body.top_k
+        )[0].tolist()
 
     generated_ids = result[len(context_ids):]
     completion = _tokenizer.decode(generated_ids)
@@ -160,9 +166,12 @@ def generate(body: GenerateRequest, request: Request) -> dict:
         "text": body.prompt + completion,
         "generated_tokens": len(generated_ids),
         "context_tokens": len(context_ids),
+        "prompt_tokens": len(prompt_ids),
+        "truncated_prompt_tokens": len(prompt_ids) - len(context_ids),
         "prompt_truncated": prompt_truncated,
         "model": "BharatLM educational Hindi-English Transformer",
         "tokenizer": _model_info.get("tokenizer", _model_info.get("tokenizer_type", "unknown")),
+        "top_k": body.top_k,
         "warning": (
             "Experimental output only. This small model can produce gibberish and is not "
             "a reliable assistant."
