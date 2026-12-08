@@ -100,6 +100,12 @@ class JobRecord(BaseModel):
     verified_official_source: bool = False
     source_name: str
 
+    @model_validator(mode="after")
+    def validate_application_window(self) -> "JobRecord":
+        if self.application_start and self.application_end and self.application_end < self.application_start:
+            raise ValueError("application_end must be on or after application_start")
+        return self
+
 
 class EligibilityRequest(BaseModel):
     profile: ApplicantProfile
