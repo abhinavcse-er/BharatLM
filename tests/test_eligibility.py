@@ -177,10 +177,32 @@ def test_unverified_job_requires_manual_review():
     assert any("not marked as verified" in warning for warning in result.warnings)
 
 
-def test_expired_application_deadline_is_flagged_without_rewriting_eligibility():
+def test_expired_application_deadline_requires_review():
     result = check_eligibility(profile(), sample_job(), today=date(2027, 1, 1))
-    assert result.status == "potentially_eligible"
-    assert any("deadline" in warning for warning in result.warnings)
+    assert result.status == "needs_review"
+    assert any("has passed" in warning for warning in result.warnings)
+
+
+def test_future_application_start_requires_review_until_open():
+    job = sample_job()
+    job.application_start = date(2026, 12, 20)
+    result = check_eligibility(profile(), job, today=date(2026, 12, 9))
+    assert result.status == "needs_review"
+    assert any("Applications are listed to open" in warning for warning in result.warnings)
+
+
+def test_application_end_before_start_is_rejected():
+    with pytest.raises(ValidationError, match="application_end"):
+        JobRecord(
+            id="bad-window",
+            title="Example",
+            organization="Example Board",
+            source_url="https://example.gov.in/notice",
+            application_start=date(2026, 12, 20),
+            application_end=date(2026, 12, 19),
+            criteria=JobCriteria(),
+            source_name="Example notice",
+        )
 
 
 def test_missing_application_deadline_requires_review():
