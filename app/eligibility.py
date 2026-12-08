@@ -146,12 +146,20 @@ def check_eligibility(
         review_required = True
         warnings.append("This job record is not marked as verified from an official source.")
 
+    if job.application_start is not None and job.application_start > current_date:
+        review_required = True
+        warnings.append(
+            f"Applications are listed to open on {job.application_start.isoformat()}; confirm the official portal before applying."
+        )
+
     if job.application_end is None:
         review_required = True
         warnings.append("The application deadline is missing; confirm the official notice and any corrigenda before acting.")
     elif job.application_end < current_date:
+        review_required = True
         warnings.append(
-            f"The listed application deadline ({job.application_end.isoformat()}) has passed; check for an official extension or corrigendum."
+            f"The listed application deadline ({job.application_end.isoformat()}) has passed; "
+            "the record needs review for an official extension or corrigendum before it can be treated as actionable."
         )
 
     warnings.append(
