@@ -40,6 +40,24 @@ specific degrees, or post-specific physical standards) must be recorded in
 unmodeled_requirements. Any such requirement forces the rule engine to return
 needs_review rather than potentially_eligible.
 
+## Bounded document downloader
+
+The repository includes `app/safe_fetch.py`, a synchronous downloader for one
+explicitly supplied URL at a time. It:
+
+- accepts only HTTPS URLs on the selected source's exact host allow-list;
+- revalidates every redirect and limits redirects, timeouts and response size;
+- resolves DNS and rejects non-public destinations, then pins the connection to
+  a validated address while retaining TLS hostname verification;
+- accepts only PDF and HTML media types and rejects compressed responses; and
+- returns the downloaded bytes, final URL, retrieval time, size and SHA-256.
+
+It does **not** discover links, crawl portals, parse PDF/HTML into fields, persist
+documents, authenticate reviewers, approve notices or publish vacancies. It
+must be called only with a specific public document URL already identified for
+review. Its tests use mocked DNS and HTTP connections; they do not prove that
+any live recruitment portal is reachable or that a notice is genuine.
+
 ## Validation endpoint
 
 POST /api/v1/notices/provenance/check accepts a NoticeProvenance JSON object
@@ -56,8 +74,8 @@ and returns review_gate_passed, freshness, age_seconds and issues.
   does not prove that a vacancy is currently open or that any applicant is eligible.
 - The API receives metadata, not document bytes. It checks the SHA-256 format and
   declared size but does not recompute the hash or independently measure the file.
-  The future fetcher must compute both from the downloaded bytes. Candidate
-  records may omit them, but they cannot pass the review gate.
+  The downloader computes these values from bytes, but the current API does not
+  bind an uploaded payload to that metadata.
 - The official application URL is stored as extracted data but is not checked
   against the recruitment-source host allow-list. Do not auto-open or publish it
   until a separately reviewed application-portal allow-list exists.
@@ -67,17 +85,17 @@ and returns review_gate_passed, freshness, age_seconds and issues.
 
 The reviewer label is **not authentication**. A production deployment must add
 access control and an auditable reviewer identity before relying on approvals.
+The downloader and validation endpoint are separate components today; no
+automated ingestion-to-review-to-publication workflow is implemented.
 
-## Still required before any fetcher or publication
+## Still required before automated ingestion or publication
 
-A future network fetcher must enforce redirect-by-redirect host checks, resolve
-DNS safely and block private, loopback, link-local and reserved addresses at
-connection time, defend against DNS rebinding, use timeouts and response-size
-limits, and validate content types. It must not follow login, application,
-CAPTCHA, OTP or payment flows. The present code does none of those network
-operations and makes no vacancy claims.
+A future ingestion service must discover candidate links under a separately
+reviewed policy, respect each site's terms and robots policy, use source-specific
+rate limits, retain document snapshots, and detect changed versions. It must
+not follow login, application, CAPTCHA, OTP or payment flows.
 
 A separate publication workflow must re-check the primary issuer's latest page,
 compare content hashes, process corrigenda/cancellations, and require a human
 reviewer with authorization. Applicant profiles and personal documents must
-never be placed in this notice corpus or used as model-training data.
+never be placed in this notice corpus or used for model-training data.
