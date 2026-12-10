@@ -258,3 +258,19 @@ def test_unmapped_applicant_category_requires_review_when_relaxation_rules_exist
 def test_category_relaxation_mapping_does_not_treat_case_variants_as_distinct():
     with pytest.raises(ValidationError, match="duplicate"):
         JobCriteria(age_relaxation_years={"OBC": 3, " obc ": 5})
+
+
+def test_application_deadline_is_inclusive_on_the_stated_calendar_date():
+    job = sample_job()
+    job.application_end = date(2026, 12, 31)
+    result = check_eligibility(profile(), job, today=date(2026, 12, 31))
+    assert result.status == "potentially_eligible"
+    assert not any("has passed" in warning for warning in result.warnings)
+
+
+def test_application_start_is_open_on_its_stated_calendar_date():
+    job = sample_job()
+    job.application_start = date(2026, 12, 20)
+    result = check_eligibility(profile(), job, today=date(2026, 12, 20))
+    assert result.status == "potentially_eligible"
+    assert not any("listed to open" in warning for warning in result.warnings)
