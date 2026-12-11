@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from app.schemas import EligibilityRequest, EligibilityResult
 from app.eligibility import check_eligibility
 from app.notice_provenance import (
@@ -6,6 +6,7 @@ from app.notice_provenance import (
     NoticeValidationReport,
     validate_notice_provenance,
 )
+from app.source_status import build_source_status_report
 
 app = FastAPI(
     title="BharatLM API",
@@ -25,6 +26,16 @@ def health():
 @app.get("/api/v1/jobs")
 def list_jobs():
     return {"count": len(JOBS), "jobs": JOBS}
+
+
+@app.get("/api/v1/sources")
+def list_source_status(max_age_days: int = Query(default=30, ge=1, le=365)):
+    """List curated source entry points and the age of their last human verification.
+
+    A fresh registry review is not proof that a portal is currently reachable or
+    that a vacancy exists. This endpoint performs no network requests.
+    """
+    return build_source_status_report(max_age_days=max_age_days)
 
 
 @app.post("/api/v1/eligibility/check", response_model=EligibilityResult)
