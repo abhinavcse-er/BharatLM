@@ -146,16 +146,22 @@ Workflow badges report actual workflow status; they may show no status until the
 - `GET /health` — service health.
 - `GET /api/v1/jobs` — indexed jobs (initially empty).
 - `POST /api/v1/eligibility/check` — evaluate a profile against published criteria.
+- `POST /api/v1/notices/provenance/check` — validate official-source provenance, field-level evidence, human-review completeness and freshness; read-only and never publishes a job.
+
+The eligibility engine returns `needs_review` whenever a notice contains additional requirements that are not yet represented by deterministic applicant-profile fields (such as experience or professional registration).
 
 Job records must be sourced and verified; the initial version does not invent vacancies.
 
 ## Repository layout
 
-- `app/` — API, schemas and eligibility rules.
+- `app/` — API, schemas, conservative eligibility rules, official-source allow-list and notice-provenance gate.
+- `data/official_sources.json` — curated government recruitment discovery entry points (manual review only; not a live vacancy feed).
+- `data/evaluation/candidates/` — source-linked notice extraction seeds awaiting human review; never treated as live vacancies.
+- `docs/NOTICE_REVIEW_WORKFLOW.md` — evidence, review and freshness requirements before any notice can be considered publishable.
 - `tests/` — automated API, eligibility, tokenizer and model tests.
 - `research/` — Wikidata dataset builder, BPE/character tokenizers, Transformer, training, generation and corpus preparation.
 - `data/` — tiny training smoke corpus, source manifest, [Dataset v1 plan](data/DATASET_V1.md) and [dataset guide](data/DATASET_GUIDE.md).
-- `docs/` — [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
+- `docs/` — [official-source ingestion safeguards](docs/OFFICIAL_SOURCE_INGESTION.md), [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
 - `.github/workflows/` — Tests, CodeQL, Scorecard, pip-audit, dataset build, dataset training, and legacy smoke training/evaluation.
 
 ## Safety and privacy
