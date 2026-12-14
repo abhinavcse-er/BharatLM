@@ -56,9 +56,13 @@ class JobCriteria(BaseModel):
     # Criteria not yet represented by deterministic profile fields must block a positive match.
     unmodeled_requirements: list[str] = Field(default_factory=list, max_length=20)
 
-    @field_validator("age_relaxation_years")
+    @field_validator("age_relaxation_years", mode="before")
     @classmethod
     def validate_age_relaxations(cls, value: dict[str, int]) -> dict[str, int]:
+        if not isinstance(value, dict):
+            raise ValueError("age_relaxation_years must be an object")
+        if any(type(years) is not int for years in value.values()):
+            raise ValueError("age relaxation values must be integers, not booleans or coerced values")
         normalized: dict[str, int] = {}
         for category, years in value.items():
             key = category.strip()
