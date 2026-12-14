@@ -274,3 +274,8 @@ def test_application_start_is_open_on_its_stated_calendar_date():
     result = check_eligibility(profile(), job, today=date(2026, 12, 20))
     assert result.status == "potentially_eligible"
     assert not any("listed to open" in warning for warning in result.warnings)
+
+
+def test_boolean_age_relaxation_is_rejected_instead_of_becoming_one_year():
+    with pytest.raises(ValidationError, match="integers"):
+        JobCriteria(age_relaxation_years={"OBC-NCL": True})
