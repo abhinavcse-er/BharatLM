@@ -46,3 +46,36 @@ def test_discovery_endpoint_rejects_pdf_as_discovery_page(monkeypatch):
         },
     )
     assert response.status_code == 415
+
+
+def test_discovery_endpoint_maps_unknown_source_to_404(monkeypatch):
+    def fake_fetch(source_id, url, *, sources):
+        raise KeyError(source_id)
+
+    monkeypatch.setattr("app.main.fetch_official_document", fake_fetch)
+    response = TestClient(app).post(
+        "/api/v1/notices/discover",
+        json={
+            "source_id": "not-a-real-source",
+            "source_page_url": "https://www.upsc.gov.in/exam-notification/",
+        },
+    )
+    assert response.status_code == 404
+
+
+def test_discovery_endpoint_maps_fetch_policy_failure_to_422(monkeypatch):
+    from app.safe_fetch import SafeFetchError
+
+    def fake_fetch(source_id, url, *, sources):
+        raise SafeFetchError("URL host is outside this source's exact HTTPS allow-list.")
+
+    monkeypatch.setattr("app.main.fetch_official_document", fake_fetch)
+    response = TestClient(app).post(
+        "/api/v1/notices/discover",
+        json={
+            "source_id": "upsc",
+            "source_page_url": "https://www.upsc.gov.in/exam-notification/",
+        },
+    )
+    assert response.status_code == 422
+    assert "allow-list" in response.json()["detail"]
