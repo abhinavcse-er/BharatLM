@@ -144,9 +144,12 @@ Workflow badges report actual workflow status; they may show no status until the
 ## API
 
 - `GET /health` — service health.
-- `GET /api/v1/jobs` — indexed jobs (initially empty).
-- `POST /api/v1/eligibility/check` — evaluate a profile against published criteria.
-- `POST /api/v1/notices/provenance/check` — validate official-source provenance, field-level evidence, human-review completeness and freshness; read-only and never publishes a job.
+- `GET /api/v1/jobs` — approved notices only, with official-source provenance.
+- `POST /api/v1/eligibility/check` — evaluate a profile against supplied published criteria.
+- `POST /api/v1/notices/provenance/check` — validate notice provenance, field-level evidence and freshness without writing.
+- `/api/v1/admin/notices*` — authenticated candidate submission, review queue, approval/rejection and audit history. Requires server-side `BHARATLM_ADMIN_TOKEN` plus `X-Reviewer-ID`; see [the review workflow](docs/NOTICE_REVIEW_WORKFLOW.md).
+
+The review API stores notice snapshots in SQLite (`data/bharatlm.sqlite3` by default). Set `BHARATLM_DATABASE_PATH` to a persistent mounted path before using production data. Do not use the default local/ephemeral path as a production database.
 
 The eligibility engine returns `needs_review` whenever a notice contains additional requirements that are not yet represented by deterministic applicant-profile fields (such as experience or professional registration).
 
