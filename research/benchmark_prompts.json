@@ -1,0 +1,8 @@
+[
+  {"id":"en_01","language":"en","prompt":"India is a diverse country with"},
+  {"id":"en_02","language":"en","prompt":"A computer program is a sequence of"},
+  {"id":"hi_01","language":"hi","prompt":"भारत एक विविधताओं वाला देश है"},
+  {"id":"hi_02","language":"hi","prompt":"कंप्यूटर प्रोग्राम निर्देशों का समूह"},
+  {"id":"hinglish_01","language":"hinglish","prompt":" भारत mein technology ka future"},
+  {"id":"hinglish_02","language":"hinglish","prompt":"Aaj hum machine learning ke baare mein"}
+]
