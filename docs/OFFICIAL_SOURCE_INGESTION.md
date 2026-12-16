@@ -30,6 +30,46 @@ The source registry itself does **not** crawl portals, discover vacancies or cre
 
 A URL passing the allow-list check is only a candidate document. It is not a verified vacancy and must not be shown as an open job.
 
+## UPSC source adapter (Phase 4)
+
+The first source-specific adapter exposes two fixed public listing pages on the
+UPSC host:
+
+- Examination notifications: `https://www.upsc.gov.in/exam-notification/`
+- Recruitment-test notices: `https://www.upsc.gov.in/recruitment-tests/notice/`
+
+Use `POST /api/v1/sources/upsc/discover` with one of these request bodies:
+
+```json
+{"page_type": "examinations"}
+```
+
+or
+
+```json
+{"page_type": "recruitment_tests"}
+```
+
+The endpoint does not accept a caller-supplied URL. It fetches only the selected
+fixed page through the bounded SSRF-resistant downloader and discovers links
+hosted on the exact registered UPSC domain. Returned links are candidates only:
+they are not downloaded automatically, parsed into vacancy facts, stored,
+approved, or published. A human operator must open the primary notice, verify
+all required fields and corrigenda, capture page-level evidence and submit it
+through the authenticated review API.
+
+The adapter deliberately does not include `cms.upsc.gov.in`, the separate
+recruitment-advertisement subdomain, or the UPSC application portal. Add those
+only after independent official-domain verification and a separate allow-list
+review. It also does not automate applications, logins, CAPTCHA, OTP, or payment.
+
+The live UPSC listing page currently displays examination notification rows and
+their application/document links. The Recruitment Tests > Notice page lists
+advertisement number, vacancy number, title, upload date and document links.
+The current implementation only discovers same-host links; it does not claim
+to extract those table fields. Page structure may change, so monitor candidate
+counts and review source health before relying on this adapter.
+
 ## Requirements before enabling scheduled or bulk ingestion
 
 The bounded fetcher only downloads one explicitly supplied URL. It does not discover links, schedule crawls, persist documents, or parse notices. Review [the downloader security notes](SAFE_OFFICIAL_DOCUMENT_FETCHER.md) before extending it.
