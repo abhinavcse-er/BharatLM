@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -26,9 +27,24 @@ def _connect() -> sqlite3.Connection:
     return connection
 
 
+@contextmanager
+def _database():
+    connection = _connect()
+    try:
+        yield connection
+        if connection.in_transaction:
+            connection.commit()
+    except Exception:
+        if connection.in_transaction:
+            connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def initialize_database() -> None:
     """Create the schema idempotently; safe to call during application startup."""
-    with _connect() as connection:
+    with _database() as connection:
         connection.executescript(
             """
             CREATE TABLE IF NOT EXISTS notices (
