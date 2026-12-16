@@ -81,15 +81,23 @@ def health():
 @app.get("/api/v1/jobs")
 def list_jobs():
     """Return approved original recruitment notices with no unresolved update chain."""
-    approved = published_notices()
+    # Any non-rejected update, including a candidate awaiting human review,
+    # suppresses its parent. Otherwise an old approved notice could remain
+    # visible while a possible corrigendum/cancellation is unresolved.
+    all_records = list_notices()
     updated_notice_ids = {
         record["notice"].get("related_notice_id")
-        for record in approved
-        if record["notice"].get("related_notice_id")
+        for record in all_records
+        if record["status"] != "rejected" and record["notice"].get("related_notice_id")
     }
     jobs = []
-    for record in approved:
+    for record in all_records:
+        if record["status"] != "approved":
+            continue
         notice = record["notice"]
+        freshness = validate_notice_provenance(NoticeProvenance.model_validate(notice))
+        if not freshness.review_gate_passed:
+            continue
         # Do not publish corrigenda, cancellations, postponements, results or admit cards
         # as fresh vacancies. Hide the original until its update chain is handled.
         if notice.get("notice_kind") != "original" or notice["notice_id"] in updated_notice_ids:
