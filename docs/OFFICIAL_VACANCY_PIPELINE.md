@@ -74,4 +74,4 @@ Nullable means unknown—not zero, unrestricted, or not applicable.
 
 ## Current status
 
-The repository already documents a vacancy API and a conservative rule-based eligibility checker. This plan is the next implementation specification; it is not evidence that source adapters, live vacancy ingestion, or deadline tracking have been completed.
+The repository now has SQLite-backed notice snapshots, authenticated admin review endpoints, append-only review audit events, and a public jobs endpoint that exposes approved notices only. This does not mean a live source adapter, automated scheduled ingestion, PDF field extraction, persistent production hosting volume, or applicant deadline reminders are complete. See [NOTICE_REVIEW_WORKFLOW.md](NOTICE_REVIEW_WORKFLOW.md) for environment setup and limitations.
