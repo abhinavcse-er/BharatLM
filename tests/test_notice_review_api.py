@@ -74,6 +74,9 @@ def test_candidate_persists_and_rejection_is_audited(monkeypatch, tmp_path):
 def test_stale_candidate_cannot_be_approved(monkeypatch, tmp_path):
     with _client(monkeypatch, tmp_path) as client:
         payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        # Supply valid integrity metadata so the approval attempt reaches the freshness gate.
+        payload["document_size_bytes"] = 1024
+        payload["content_sha256"] = "a" * 64
         created = client.post("/api/v1/admin/notices", json=payload, headers=_headers())
         assert created.status_code == 201
 
