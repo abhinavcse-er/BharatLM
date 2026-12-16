@@ -80,10 +80,20 @@ def health():
 
 @app.get("/api/v1/jobs")
 def list_jobs():
-    """Return only notices that passed authenticated review and freshness checks."""
+    """Return approved original recruitment notices with no unresolved update chain."""
+    approved = published_notices()
+    updated_notice_ids = {
+        record["notice"].get("related_notice_id")
+        for record in approved
+        if record["notice"].get("related_notice_id")
+    }
     jobs = []
-    for record in published_notices():
+    for record in approved:
         notice = record["notice"]
+        # Do not publish corrigenda, cancellations, postponements, results or admit cards
+        # as fresh vacancies. Hide the original until its update chain is handled.
+        if notice.get("notice_kind") != "original" or notice["notice_id"] in updated_notice_ids:
+            continue
         fields = notice["fields"]
         jobs.append(
             {
