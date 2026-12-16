@@ -79,9 +79,8 @@ def test_duplicate_notice_ids_are_rejected():
         resolve_notice_chains([notice("ssc-1"), notice("ssc-1")])
 
 
-def test_disconnected_update_records_are_rejected():
-    original = notice("ssc-1")
-    orphan_root = notice("ssc-2-c1", "corrigendum", "ssc-1")
-    # A linked record cannot be silently emitted as a separate vacancy.
-    with pytest.raises(NoticeUpdateChainError, match="different sources"):
-        resolve_notice_chains([original, orphan_root])
+def test_cycle_without_an_original_root_is_rejected():
+    first = notice("ssc-1-c1", "corrigendum", "ssc-1-c2")
+    second = notice("ssc-1-c2", "corrigendum", "ssc-1-c1")
+    with pytest.raises(NoticeUpdateChainError, match="not reachable from an original"):
+        resolve_notice_chains([first, second])
