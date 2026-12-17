@@ -11,6 +11,7 @@ import random
 import torch
 
 from research.model import BharatLM
+from research.schedule import warmup_cosine_lr
 from research.tokenizer import BPETokenizer, CharTokenizer
 
 
@@ -129,15 +130,6 @@ def main():
         model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
     )
 
-    def learning_rate_at(step: int) -> float:
-        """Linear warmup followed by cosine decay to a non-zero LR floor."""
-        if args.warmup_steps and step <= args.warmup_steps:
-            return args.learning_rate * step / args.warmup_steps
-        decay_steps = max(1, args.steps - args.warmup_steps)
-        progress = min(1.0, max(0.0, (step - args.warmup_steps) / decay_steps))
-        cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
-        return args.learning_rate * (args.min_lr_ratio + (1.0 - args.min_lr_ratio) * cosine)
-
     def batch(source: torch.Tensor):
         max_start = len(source) - args.block_size - 1
         starts = torch.randint(max_start + 1, (args.batch_size,))
@@ -164,8 +156,11 @@ def main():
     best_val_loss = float("inf")
     best_step = 0
     best_state = None
+    best_metrics = None
     for step in range(1, args.steps + 1):
-        current_lr = learning_rate_at(step)
+        current_lr = warmup_cosine_lr(
+            step, args.steps, args.learning_rate, args.warmup_steps, args.min_lr_ratio
+        )
         for group in optimizer.param_groups:
             group["lr"] = current_lr
         model.train()
@@ -182,6 +177,7 @@ def main():
                 best_val_loss = final_metrics["val"]["loss"]
                 best_step = step
                 best_state = copy.deepcopy(model.state_dict())
+                best_metrics = copy.deepcopy(final_metrics)
             print(
                 f"step {step:5d} | lr {current_lr:.2e} | "
                 f"train loss {final_metrics['train']['loss']:.4f} "
@@ -214,7 +210,7 @@ def main():
         "dataset_sha256": dataset_sha256,
         "tokenizer": args.tokenizer,
         "model_config": model_config,
-        "final_metrics": final_metrics,
+        "final_metrics": best_metrics or final_metrics,
     }
     if best_state is not None:
         model.load_state_dict(best_state)
@@ -245,7 +241,7 @@ def main():
         "best_step": best_step,
         "best_validation_loss": best_val_loss,
         "model_config": model_config,
-        "final_metrics": final_metrics,
+        "final_metrics": best_metrics or final_metrics,
         "checkpoint": output.name,
         "tokenizer_file": tokenizer_path.name,
         "warning": (
