@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 from pathlib import Path
@@ -10,6 +11,7 @@ import random
 import torch
 
 from research.model import BharatLM
+from research.schedule import warmup_cosine_lr
 from research.tokenizer import BPETokenizer, CharTokenizer
 
 
@@ -32,6 +34,9 @@ def main():
     parser.add_argument("--vocab-size", type=int, default=512)
     parser.add_argument("--tokenizer", choices=("bpe", "char"), default="bpe")
     parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--weight-decay", type=float, default=0.1)
+    parser.add_argument("--warmup-steps", type=int, default=50)
+    parser.add_argument("--min-lr-ratio", type=float, default=0.1)
     parser.add_argument("--d-model", type=int, default=64)
     parser.add_argument("--n-heads", type=int, default=4)
     parser.add_argument("--n-layers", type=int, default=2)
@@ -49,8 +54,10 @@ def main():
         parser.error("vocab-size, d-model, n-heads and n-layers must be positive (vocab-size >= 4)")
     if args.d_model % args.n_heads:
         parser.error("--d-model must be divisible by --n-heads")
-    if not 0 <= args.dropout < 1 or args.learning_rate <= 0:
-        parser.error("dropout must be in [0, 1) and learning-rate must be positive")
+    if not 0 <= args.dropout < 1 or args.learning_rate <= 0 or args.weight_decay < 0:
+        parser.error("dropout must be in [0, 1), learning-rate positive, and weight-decay non-negative")
+    if args.warmup_steps < 0 or not 0 < args.min_lr_ratio <= 1:
+        parser.error("warmup-steps must be non-negative and min-lr-ratio must be in (0, 1]")
 
     training_path = Path(args.data)
     if not training_path.is_file():
@@ -119,7 +126,9 @@ def main():
         "dropout": args.dropout,
     }
     model = BharatLM(tokenizer.vocab_size, **model_config).to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
+    )
 
     def batch(source: torch.Tensor):
         max_start = len(source) - args.block_size - 1
@@ -144,7 +153,16 @@ def main():
         return metrics
 
     final_metrics = None
+    best_val_loss = float("inf")
+    best_step = 0
+    best_state = None
+    best_metrics = None
     for step in range(1, args.steps + 1):
+        current_lr = warmup_cosine_lr(
+            step, args.steps, args.learning_rate, args.warmup_steps, args.min_lr_ratio
+        )
+        for group in optimizer.param_groups:
+            group["lr"] = current_lr
         model.train()
         xb, yb = batch(train_ids)
         _, loss = model(xb, yb)
@@ -155,8 +173,13 @@ def main():
 
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
             final_metrics = estimate_loss()
+            if final_metrics["val"]["loss"] < best_val_loss:
+                best_val_loss = final_metrics["val"]["loss"]
+                best_step = step
+                best_state = copy.deepcopy(model.state_dict())
+                best_metrics = copy.deepcopy(final_metrics)
             print(
-                f"step {step:5d} | "
+                f"step {step:5d} | lr {current_lr:.2e} | "
                 f"train loss {final_metrics['train']['loss']:.4f} "
                 f"(ppl {final_metrics['train']['perplexity']:.2f}) | "
                 f"val loss {final_metrics['val']['loss']:.4f} "
@@ -173,6 +196,11 @@ def main():
         "steps": args.steps,
         "seed": args.seed,
         "learning_rate": args.learning_rate,
+        "weight_decay": args.weight_decay,
+        "warmup_steps": args.warmup_steps,
+        "min_lr_ratio": args.min_lr_ratio,
+        "best_step": best_step,
+        "best_validation_loss": best_val_loss,
         "batch_size": args.batch_size,
         "corpus": str(training_path),
         "validation_corpus": validation_source,
@@ -182,8 +210,10 @@ def main():
         "dataset_sha256": dataset_sha256,
         "tokenizer": args.tokenizer,
         "model_config": model_config,
-        "final_metrics": final_metrics,
+        "final_metrics": best_metrics or final_metrics,
     }
+    if best_state is not None:
+        model.load_state_dict(best_state)
     torch.save(
         {
             "model_state": model.state_dict(),
@@ -208,8 +238,10 @@ def main():
         "validation_tokens": len(val_ids),
         "validation_source": validation_source,
         "steps": args.steps,
+        "best_step": best_step,
+        "best_validation_loss": best_val_loss,
         "model_config": model_config,
-        "final_metrics": final_metrics,
+        "final_metrics": best_metrics or final_metrics,
         "checkpoint": output.name,
         "tokenizer_file": tokenizer_path.name,
         "warning": (
