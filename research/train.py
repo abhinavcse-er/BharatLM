@@ -13,6 +13,7 @@ import torch
 from research.model import BharatLM
 from research.schedule import warmup_cosine_lr
 from research.tokenizer import BPETokenizer, CharTokenizer
+from research.validation import fixed_eval_starts
 
 
 def main():
@@ -137,14 +138,27 @@ def main():
         y = torch.stack([source[s + 1:s + args.block_size + 1] for s in starts]).to(device)
         return x, y
 
+    validation_starts = fixed_eval_starts(
+        len(val_ids), args.block_size, args.batch_size, args.eval_batches, args.seed + 1
+    )
+
+    def make_batch(source: torch.Tensor, starts: list[int]):
+        x = torch.stack([source[start:start + args.block_size] for start in starts]).to(device)
+        y = torch.stack([source[start + 1:start + args.block_size + 1] for start in starts]).to(device)
+        return x, y
+
     @torch.no_grad()
     def estimate_loss():
         model.eval()
         metrics = {}
         for name, source in (("train", train_ids), ("val", val_ids)):
             losses = []
-            for _ in range(args.eval_batches):
-                xb, yb = batch(source)
+            starts_list = validation_starts if name == "val" else None
+            for batch_index in range(args.eval_batches):
+                if starts_list is None:
+                    xb, yb = batch(source)
+                else:
+                    xb, yb = make_batch(source, starts_list[batch_index])
                 _, loss = model(xb, yb)
                 losses.append(loss.item())
             mean_loss = sum(losses) / len(losses)
