@@ -102,3 +102,88 @@ def test_wrong_admin_token_is_rejected(monkeypatch, tmp_path):
             },
         )
         assert response.status_code == 401
+
+
+def _store_approved_original(client, payload, notice_id):
+    from datetime import datetime, timedelta, timezone
+    from app.review_store import create_candidate, set_review
+
+    now = datetime.now(timezone.utc)
+    payload = dict(payload)
+    payload.update({
+        "notice_id": notice_id,
+        "notice_kind": "original",
+        "related_notice_id": None,
+        "retrieved_at": (now - timedelta(minutes=2)).isoformat(),
+        "last_checked_at": (now - timedelta(minutes=1)).isoformat(),
+        "document_size_bytes": 1024,
+        "content_sha256": "b" * 64,
+        "review_status": "candidate",
+        "reviewer_id": None,
+        "reviewed_at": None,
+    })
+    create_candidate(payload, "reviewer-test-01")
+    approved = dict(payload)
+    approved.update({
+        "review_status": "approved",
+        "reviewer_id": "reviewer-test-01",
+        "reviewed_at": now.isoformat(),
+    })
+    set_review(
+        notice_id, approved, expected_status="candidate",
+        new_status="approved", actor="reviewer-test-01",
+    )
+    return approved
+
+
+def test_pending_corrigendum_suppresses_previously_approved_original(monkeypatch, tmp_path):
+    from app.review_store import create_candidate
+
+    with _client(monkeypatch, tmp_path) as client:
+        source = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        original = _store_approved_original(client, source, "upsc-original-fresh")
+        update = dict(original)
+        update.update({
+            "notice_id": "upsc-corrigendum-pending",
+            "notice_kind": "corrigendum",
+            "related_notice_id": "upsc-original-fresh",
+            "review_status": "candidate",
+            "reviewer_id": None,
+            "reviewed_at": None,
+        })
+        create_candidate(update, "reviewer-test-01")
+
+        response = client.get("/api/v1/jobs")
+        assert response.status_code == 200
+        assert response.json() == {"count": 0, "jobs": []}
+
+
+def test_stale_approved_notice_is_not_published(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from app.review_store import create_candidate, set_review
+
+    with _client(monkeypatch, tmp_path) as client:
+        payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        now = datetime.now(timezone.utc)
+        payload.update({
+            "notice_id": "upsc-original-stale",
+            "retrieved_at": (now - timedelta(days=20)).isoformat(),
+            "last_checked_at": (now - timedelta(days=20)).isoformat(),
+            "document_size_bytes": 1024,
+            "content_sha256": "c" * 64,
+        })
+        create_candidate(payload, "reviewer-test-01")
+        approved = dict(payload)
+        approved.update({
+            "review_status": "approved",
+            "reviewer_id": "reviewer-test-01",
+            "reviewed_at": (now - timedelta(days=19)).isoformat(),
+        })
+        set_review(
+            payload["notice_id"], approved, expected_status="candidate",
+            new_status="approved", actor="reviewer-test-01",
+        )
+
+        response = client.get("/api/v1/jobs")
+        assert response.status_code == 200
+        assert response.json() == {"count": 0, "jobs": []}
