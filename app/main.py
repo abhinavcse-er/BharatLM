@@ -29,6 +29,7 @@ from app.safe_fetch import fetch_official_document, SafeFetchError
 from app.schemas import EligibilityRequest, EligibilityResult
 from app.source_registry import load_source_registry
 from app.source_status import build_source_status_report
+from app.upsc_adapter import get_upsc_discovery_page
 
 app = FastAPI(
     title="BharatLM API",
@@ -41,6 +42,10 @@ bearer = HTTPBearer(auto_error=False)
 class NoticeDiscoveryRequest(BaseModel):
     source_id: str
     source_page_url: HttpUrl
+
+
+class UPSCDiscoveryRequest(BaseModel):
+    page_type: Literal["examinations", "recruitment_tests"]
 
 
 class ReviewDecision(BaseModel):
@@ -153,6 +158,40 @@ def discover_notices(payload: NoticeDiscoveryRequest):
         "candidates": [candidate.__dict__ for candidate in candidates],
         "publication_status": "not_published",
         "review_required": True,
+    }
+
+
+@app.post("/api/v1/sources/upsc/discover")
+def discover_upsc_notices(payload: UPSCDiscoveryRequest):
+    """Discover candidate document links from one fixed official UPSC listing page."""
+    sources = load_source_registry()
+    try:
+        page = get_upsc_discovery_page(payload.page_type, sources=sources)
+        document = fetch_official_document("upsc", page.url, sources=sources)
+        if document.content_type not in {"text/html", "application/xhtml+xml"}:
+            raise HTTPException(status_code=415, detail="UPSC discovery page must be HTML.")
+        candidates = discover_notice_links(
+            source_id="upsc",
+            source_page_url=page.url,
+            html=document.content,
+            sources=sources,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="UPSC source is missing from the registry.") from exc
+    except (SafeFetchError, NoticeDiscoveryError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "source_id": "upsc",
+        "page_type": page.page_type,
+        "page_label": page.label,
+        "source_page_url": document.final_url,
+        "retrieved_at": document.retrieved_at,
+        "page_sha256": document.content_sha256,
+        "candidate_count": len(candidates),
+        "candidates": [candidate.__dict__ for candidate in candidates],
+        "publication_status": "not_published",
+        "review_required": True,
+        "next_step": "Submit a primary notice with page-level evidence through the authenticated review workflow.",
     }
 
 
