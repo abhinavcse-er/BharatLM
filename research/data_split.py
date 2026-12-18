@@ -13,7 +13,9 @@ def split_text_for_validation(text: str, validation_ratio: float = 0.1) -> tuple
     if boundary < 0:
         boundary = text.rfind("\n", 0, target)
     if boundary < 0:
-        boundary = target
+        boundary = text.rfind("\\n", 0, target)
+    if boundary < 0:
+        raise ValueError("corpus must contain a line boundary for a leakage-safe split")
     train_text, validation_text = text[:boundary].strip(), text[boundary:].strip()
     if not train_text or not validation_text:
         raise ValueError("corpus needs enough text on both sides of the validation split")
