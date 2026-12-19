@@ -10,9 +10,11 @@ import random
 
 import torch
 
+from research.data_split import split_text_for_validation
 from research.model import BharatLM
 from research.schedule import warmup_cosine_lr
 from research.tokenizer import BPETokenizer, CharTokenizer
+from research.validation import fixed_eval_starts
 
 
 def main():
@@ -84,30 +86,29 @@ def main():
         torch.cuda.manual_seed_all(args.seed)
 
     corpus = training_path.read_text(encoding="utf-8")
-    tokenizer = (
-        BPETokenizer.train(corpus, vocab_size=args.vocab_size)
-        if args.tokenizer == "bpe"
-        else CharTokenizer(corpus)
-    )
-    ids = torch.tensor(tokenizer.encode(corpus), dtype=torch.long)
-    if len(ids) <= args.block_size + 1:
-        parser.error("Tokenized corpus must contain more than block-size + 1 tokens")
-
     if args.validation_data:
         validation_path = Path(args.validation_data)
         if not validation_path.is_file():
             parser.error(f"Validation corpus not found: {validation_path}")
+        train_text = corpus
         validation_text = validation_path.read_text(encoding="utf-8")
-        val_ids = torch.tensor(tokenizer.encode(validation_text), dtype=torch.long)
-        train_ids = ids
         validation_source = str(validation_path)
     else:
-        split = max(args.block_size + 1, int(0.9 * len(ids)))
-        if split >= len(ids):
-            split = len(ids)
-        train_ids = ids[:split]
-        val_ids = ids[split:]
-        validation_source = "last 10% of the training corpus"
+        try:
+            train_text, validation_text = split_text_for_validation(corpus)
+        except ValueError as exc:
+            parser.error(str(exc))
+        validation_source = "last 10% of the corpus, split at a line boundary"
+
+    # Fit tokenizer on training text only. Validation-only characters become <unk>
+    # for BPE rather than leaking into the learned vocabulary.
+    tokenizer = (
+        BPETokenizer.train(train_text, vocab_size=args.vocab_size)
+        if args.tokenizer == "bpe"
+        else CharTokenizer(train_text)
+    )
+    train_ids = torch.tensor(tokenizer.encode(train_text), dtype=torch.long)
+    val_ids = torch.tensor(tokenizer.encode(validation_text), dtype=torch.long)
 
     if len(train_ids) <= args.block_size:
         parser.error("Not enough training tokens for the selected block-size")
@@ -137,14 +138,26 @@ def main():
         y = torch.stack([source[s + 1:s + args.block_size + 1] for s in starts]).to(device)
         return x, y
 
+    validation_starts = fixed_eval_starts(
+        len(val_ids), args.block_size, args.batch_size, args.eval_batches, args.seed + 1
+    )
+
+    def validation_batch(starts: list[int]):
+        x = torch.stack([val_ids[s:s + args.block_size] for s in starts]).to(device)
+        y = torch.stack([val_ids[s + 1:s + args.block_size + 1] for s in starts]).to(device)
+        return x, y
+
     @torch.no_grad()
     def estimate_loss():
         model.eval()
         metrics = {}
         for name, source in (("train", train_ids), ("val", val_ids)):
             losses = []
-            for _ in range(args.eval_batches):
-                xb, yb = batch(source)
+            for batch_index in range(args.eval_batches):
+                if name == "val":
+                    xb, yb = validation_batch(validation_starts[batch_index])
+                else:
+                    xb, yb = batch(source)
                 _, loss = model(xb, yb)
                 losses.append(loss.item())
             mean_loss = sum(losses) / len(losses)
