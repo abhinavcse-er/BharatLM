@@ -142,9 +142,9 @@ def main():
         len(val_ids), args.block_size, args.batch_size, args.eval_batches, args.seed + 1
     )
 
-    def validation_batch(starts: list[int]):
-        x = torch.stack([val_ids[s:s + args.block_size] for s in starts]).to(device)
-        y = torch.stack([val_ids[s + 1:s + args.block_size + 1] for s in starts]).to(device)
+    def make_batch(source: torch.Tensor, starts: list[int]):
+        x = torch.stack([source[start:start + args.block_size] for start in starts]).to(device)
+        y = torch.stack([source[start + 1:start + args.block_size + 1] for start in starts]).to(device)
         return x, y
 
     @torch.no_grad()
@@ -153,11 +153,12 @@ def main():
         metrics = {}
         for name, source in (("train", train_ids), ("val", val_ids)):
             losses = []
+            starts_list = validation_starts if name == "val" else None
             for batch_index in range(args.eval_batches):
-                if name == "val":
-                    xb, yb = validation_batch(validation_starts[batch_index])
-                else:
+                if starts_list is None:
                     xb, yb = batch(source)
+                else:
+                    xb, yb = make_batch(source, starts_list[batch_index])
                 _, loss = model(xb, yb)
                 losses.append(loss.item())
             mean_loss = sum(losses) / len(losses)
