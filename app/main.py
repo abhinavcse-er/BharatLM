@@ -3,6 +3,7 @@ from __future__ import annotations
 import hmac
 import os
 import re
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -30,10 +31,20 @@ from app.source_registry import load_source_registry
 from app.source_status import build_source_status_report
 from app.upsc_adapter import get_upsc_discovery_page
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Initialize persistent review storage using FastAPI's lifespan API."""
+    from app.review_store import initialize_database
+
+    initialize_database()
+    yield
+
+
 app = FastAPI(
     title="BharatLM API",
     description="Government vacancy discovery, evidence-backed human review and transparent eligibility screening.",
     version="0.2.0",
+    lifespan=lifespan,
 )
 bearer = HTTPBearer(auto_error=False)
 
@@ -68,13 +79,6 @@ def require_admin(
     if not normalized_reviewer or not re.fullmatch(r"[A-Za-z0-9._@-]{1,80}", normalized_reviewer):
         raise HTTPException(status_code=422, detail="X-Reviewer-ID must contain 1-80 safe identifier characters.")
     return normalized_reviewer
-
-
-@app.on_event("startup")
-def initialize_review_storage() -> None:
-    from app.review_store import initialize_database
-
-    initialize_database()
 
 
 @app.get("/health")
