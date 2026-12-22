@@ -93,3 +93,34 @@ A future fetcher must:
 The eligibility engine now treats absent age cut-off dates and absent qualification criteria as unknown rather than assuming the application closing date or a default minimum age. Missing applicant domicile/category/marks produce review warnings when the notice requires them. Exact education-level marks are used; the engine does not substitute diploma marks for graduation marks or vice versa.
 
 The result remains preliminary. The official notification and every applicable corrigendum control.
+
+## Source review snapshot — 23 December 2026
+
+This is a dated public-page review, not a change to the registry's
+`last_verified_on` field. That field records a human metadata review; a search
+result or an automated page read must not silently be treated as that review.
+The checks below establish that official entry points currently expose
+recruitment-related material, not that every listing is a valid or open vacancy.
+
+| Registry source | Evidence observed on 23 Dec 2026 | Review outcome |
+|---|---|---|
+| UPSC | The official examination-notification page footer says it was last updated 22 Dec 2026 and displays current examination rows, including CBI (DSP) LDCE 2027 and NDA/CDS (I) 2027. | Listing page reachable and current rows visible. The adapter still covers only its two fixed allow-listed pages; the separate CMS recruitment subdomain remains excluded. |
+| IBPS | The official CRP Updates page lists updates dated 21 Dec, 19 Dec and 18 Dec 2026. | Listing page reachable and active. Each update must still be traced to its own primary notice. |
+| BPSC | The official BPSC homepage lists a 72nd CCE notice dated 22 Dec 2026 and other December updates. | Listing page reachable and active. |
+| Employment News | The official homepage shows job-highlight cards with deadlines in December 2026 and January 2027; its About page identifies the journal as a Ministry of Information and Broadcasting publication. | Secondary discovery source reachable. Do not publish a vacancy without the issuing authority's primary notice. |
+| SSC | An official SSC-hosted notice PDF dated 1 Oct 2026 was discoverable, but the root portal could not be fetched by the web inspection tool in this review. | Partial evidence only; re-check the portal directly before changing its verification date or host policy. |
+| RRB directory | An official RRB Chandigarh page and an official RRB-hosted recruitment-notice PDF were discoverable, but the configured directory URL could not be fetched in this review. | Partial evidence only. Regional RRB hosts remain untrusted until independently reviewed and allow-listed one by one. |
+
+Evidence links:
+
+- UPSC: https://www.upsc.gov.in/exam-notification/
+- IBPS: https://www.ibps.in/index.php/crp-updates/
+- BPSC: https://bpsc.bihar.gov.in/
+- Employment News: https://employmentnews.gov.in/
+- SSC official notice example: https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/notice_01102026.pdf
+- RRB Chandigarh: https://www.rrbcdg.gov.in/
+
+The search/page evidence is a discovery aid only. It is not a vacancy feed,
+does not validate vacancy counts or eligibility, and does not supersede the
+original notification or later corrigenda. No vacancy records or registry
+verification dates were changed as part of this snapshot.
