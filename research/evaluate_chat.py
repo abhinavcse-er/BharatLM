@@ -75,7 +75,7 @@ def main() -> None:
     end_id = tokenizer.special_id("<|end|>")
     for row in prompts:
         prompt_ids = [bos_id, user_id, *tokenizer.encode(row["prompt"]), assistant_id]
-        if len(prompt_ids) >= int(checkpoint["block_size"]):
+        if len(prompt_ids) > int(checkpoint["block_size"]):
             raise ValueError(f"Prompt {row['id']} is too long for the checkpoint context")
         with torch.no_grad():
             output_ids = model.generate(
