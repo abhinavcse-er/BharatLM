@@ -20,7 +20,7 @@ def validate_record(record: dict) -> dict:
     if not isinstance(record_id, str) or not record_id.strip():
         raise ValueError("SFT record needs a non-empty string id")
     language = record.get("language")
-    if language not in SUPPORTED_LANGUAGES:
+    if not isinstance(language, str) or language not in SUPPORTED_LANGUAGES:
         raise ValueError(f"Unsupported language label for {record_id}: {language!r}")
 
     source = record.get("source")
@@ -31,7 +31,7 @@ def validate_record(record: dict) -> dict:
     if not parsed_url or parsed_url.scheme != "https" or not parsed_url.hostname:
         raise ValueError(f"Record {record_id} source URL must be HTTPS")
     license_name = source.get("license")
-    if license_name not in ALLOWED_LICENSES:
+    if not isinstance(license_name, str) or license_name not in ALLOWED_LICENSES:
         raise ValueError(f"Record {record_id} has an unapproved or missing license")
     if source.get("reviewed_for_ml") is not True:
         raise ValueError(f"Record {record_id} source must be reviewed_for_ml=true")
@@ -43,7 +43,11 @@ def validate_record(record: dict) -> dict:
         raise ValueError(f"Record {record_id} needs at least one user and one assistant message")
     roles = []
     for message in messages:
-        if not isinstance(message, dict) or message.get("role") not in ALLOWED_ROLES:
+        if (
+            not isinstance(message, dict)
+            or not isinstance(message.get("role"), str)
+            or message.get("role") not in ALLOWED_ROLES
+        ):
             raise ValueError(f"Record {record_id} contains an unsupported message role")
         content = message.get("content")
         if not isinstance(content, str) or not content.strip():
