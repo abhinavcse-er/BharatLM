@@ -12,6 +12,7 @@ import torch
 
 from research.data_split import split_text_for_validation
 from research.model import BharatLM
+from research.byte_tokenizer import ByteBPETokenizer
 from research.schedule import warmup_cosine_lr
 from research.tokenizer import BPETokenizer, CharTokenizer
 from research.validation import fixed_eval_starts
@@ -54,6 +55,8 @@ def main():
         parser.error("steps, batch-size, block-size, eval-interval and eval-batches must be positive")
     if args.vocab_size < 4 or args.d_model < 1 or args.n_heads < 1 or args.n_layers < 1:
         parser.error("vocab-size, d-model, n-heads and n-layers must be positive (vocab-size >= 4)")
+    if args.tokenizer == "byte-bpe" and args.vocab_size < 256:
+        parser.error("--vocab-size must be at least 256 for byte-bpe")
     if args.d_model % args.n_heads:
         parser.error("--d-model must be divisible by --n-heads")
     if not 0 <= args.dropout < 1 or args.learning_rate <= 0 or args.weight_decay < 0:
@@ -100,8 +103,7 @@ def main():
             parser.error(str(exc))
         validation_source = "last 10% of the corpus, split at a line boundary"
 
-    # Fit tokenizer on training text only. Validation-only characters become <unk>
-    # for BPE rather than leaking into the learned vocabulary.
+    # Fit every tokenizer on training text only; byte-bpe can encode unseen UTF-8 bytes.
     if args.tokenizer == "byte-bpe":
         tokenizer = ByteBPETokenizer.train(train_text, vocab_size=args.vocab_size)
     elif args.tokenizer == "bpe":
