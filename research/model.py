@@ -123,8 +123,10 @@ class BharatLM(nn.Module):
                 if loss_mask.shape != targets.shape:
                     raise ValueError("loss_mask must have the same shape as targets")
                 weights = loss_mask.to(device=token_losses.device, dtype=token_losses.dtype)
+                if not torch.isfinite(weights).all() or torch.any(weights < 0):
+                    raise ValueError("loss_mask weights must be finite and non-negative")
                 weight_sum = weights.sum()
-                if not torch.isfinite(weight_sum) or weight_sum.item() <= 0:
+                if weight_sum.item() <= 0:
                     raise ValueError("loss_mask must include at least one supervised target token")
                 loss = (token_losses * weights).sum() / weight_sum
         return logits, loss
