@@ -57,6 +57,18 @@ uv run --locked --group dev python -m research.prepare_sft_data \
   --output-dir artifacts/sft
 ```
 
+First prepare a plain-text corpus. Put one UTF-8 `.txt` file per reviewed source in `data/raw/`, and provide a schema-version-2 manifest at `data/raw/sources.json` with a metadata entry for every file (see [Dataset Guide](../data/DATASET_GUIDE.md)):
+
+```bash
+uv run --locked --group dev python -m research.prepare_data \
+  --raw-dir data/raw \
+  --manifest data/raw/sources.json \
+  --output-dir artifacts/corpus \
+  --validation-ratio 0.1 --seed 42
+```
+
+The preparation report must show `training_eligible=true`, `sample_mode=false`, and a SHA-256 dataset fingerprint. Review the language balance and source terms before using the corpus. The preparer accepts UTF-8 text files; converting Parquet/Hugging Face datasets into those files is a separate source-specific acquisition step and must preserve provenance.
+
 Pretrain a new checkpoint on approved corpus files (do not use the tiny `data/sample.txt` as real training data):
 
 ```bash
