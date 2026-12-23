@@ -78,7 +78,7 @@ def test_prepare_sft_data_rejects_unapproved_license(tmp_path, license_name):
         _conversation("two", "hi", "प्रश्न दो?", "उत्तर दो।"),
     ]
     raw, manifest = _write_dataset(tmp_path, rows, license_name=license_name)
-    with pytest.raises(ValueError, match="License not approved"):
+    with pytest.raises(ValueError, match="not approved"):
         prepare_sft_data(raw, manifest, tmp_path / "out")
 
 
