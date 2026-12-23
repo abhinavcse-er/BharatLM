@@ -81,6 +81,10 @@ def prepare_sft_data(
             raise ValueError(f"Duplicate SFT source_id: {source_id}")
         if not source["url"].startswith("https://") or not source["license_url"].startswith("https://"):
             raise ValueError(f"SFT source URLs must use HTTPS: {source_id}")
+        if source.get("privacy_reviewed") is not True:
+            raise ValueError(f"SFT source must have privacy_reviewed=true: {source_id}")
+        if source.get("contains_personal_data") is not False:
+            raise ValueError(f"SFT source must explicitly attest contains_personal_data=false: {source_id}")
         license_name = source["license"].upper()
         if license_name not in ALLOWED_LICENSES:
             raise ValueError(f"SFT license not approved for training: {source['license']}")
@@ -177,6 +181,8 @@ def prepare_sft_data(
                 "license": source["license"],
                 "license_url": source["license_url"],
                 "attribution": source["attribution"],
+                "privacy_reviewed": source["privacy_reviewed"],
+                "contains_personal_data": source["contains_personal_data"],
             }
             for source_id, source in sorted(sources.items())
         ],
@@ -185,9 +191,10 @@ def prepare_sft_data(
         "training_eligible": True,
         "sample_mode": False,
         "warning": (
-            "Training eligibility records maintainer-provided license review. "
-            "It is not legal advice or independent legal verification. "
-            "Do not include applicant profiles, personal documents or private application data."
+            "Training eligibility records maintainer-provided license and privacy attestations. "
+            "These are not automated PII detection or independent legal verification. "
+            "A human must inspect the complete source and exclude applicant profiles, "
+            "personal documents and private application data before attesting."
         ),
     }
     (output_dir / "dataset_report.json").write_text(
