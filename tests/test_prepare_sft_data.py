@@ -5,7 +5,7 @@ import pytest
 from research.prepare_sft_data import prepare_sft_data
 
 
-def _write_dataset(root, rows, license_name="CC-BY-4.0", reviewed=True):
+def _write_dataset(root, rows, license_name="CC-BY-4.0", reviewed=True, privacy_reviewed=True, contains_personal_data=False):
     raw = root / "conversations.jsonl"
     raw.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
     manifest = root / "sources.json"
@@ -20,6 +20,8 @@ def _write_dataset(root, rows, license_name="CC-BY-4.0", reviewed=True):
             "license_url": "https://creativecommons.org/licenses/by/4.0/",
             "attribution": "Test attribution",
             "reviewed_for_ml": reviewed,
+            "privacy_reviewed": privacy_reviewed,
+            "contains_personal_data": contains_personal_data,
         }],
     }), encoding="utf-8")
     return raw, manifest
@@ -132,4 +134,23 @@ def test_prepare_sft_data_requires_two_unique_conversations(tmp_path):
     ]
     raw, manifest = _write_dataset(tmp_path, rows)
     with pytest.raises(ValueError, match="two unique conversations"):
+        prepare_sft_data(raw, manifest, tmp_path / "out")
+
+
+@pytest.mark.parametrize(
+    "privacy_reviewed,contains_personal_data,match",
+    [(False, False, "privacy_reviewed"), (True, True, "contains_personal_data")],
+)
+def test_prepare_sft_data_rejects_missing_privacy_review_or_personal_data(
+    tmp_path, privacy_reviewed, contains_personal_data, match
+):
+    rows = [
+        _conversation("one", "en", "Question one?", "Answer one."),
+        _conversation("two", "hi", "प्रश्न दो?", "उत्तर दो।"),
+    ]
+    raw, manifest = _write_dataset(
+        tmp_path, rows, privacy_reviewed=privacy_reviewed,
+        contains_personal_data=contains_personal_data,
+    )
+    with pytest.raises(ValueError, match=match):
         prepare_sft_data(raw, manifest, tmp_path / "out")
