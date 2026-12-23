@@ -67,7 +67,7 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
             {"role": "user", "content": "What is a transformer?"},
             {"role": "assistant", "content": "A transformer learns relationships between tokens."},
         ],
-    }, ensure_ascii=False) + "\\n"
+    }, ensure_ascii=False) + "\n"
     validation_payload = json.dumps({
         "id": "val-1",
         "source_id": "test-source",
@@ -76,7 +76,7 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
             {"role": "user", "content": "टोकन क्या है?"},
             {"role": "assistant", "content": "टोकन text की एक छोटी इकाई है।"},
         ],
-    }, ensure_ascii=False) + "\\n"
+    }, ensure_ascii=False) + "\n"
     sft_train.write_text(train_payload, encoding="utf-8")
     sft_validation.write_text(validation_payload, encoding="utf-8")
     dataset_report = tmp_path / "sft_report.json"
