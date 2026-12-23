@@ -80,7 +80,7 @@ def test_training_samples_across_the_full_corpus_not_only_the_prefix():
         sample_seed=1,
     )
     # Seed 1 selects the later corpus chunk in reservoir sampling.
-    assert any(token.startswith(b"\\xe0\\xa4") for token in tokenizer.tokens[256:])
+    assert any(token.startswith(b"\xe0\xa4") for token in tokenizer.tokens[256:])
 
 
 def test_sampling_is_deterministic_with_explicit_seed():
