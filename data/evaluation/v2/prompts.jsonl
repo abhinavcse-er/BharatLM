@@ -1,0 +1,14 @@
+{"id":"en-explain-001","language":"en","category":"education","prompt":"Explain photosynthesis to a class 8 student in simple English. Use a short example."}
+{"id":"en-algorithm-001","language":"en","category":"computer-science","prompt":"Explain binary search, state when it can be used, and give its time complexity."}
+{"id":"en-os-001","language":"en","category":"computer-science","prompt":"Explain the difference between a process and a thread using a simple example."}
+{"id":"en-uncertainty-001","language":"en","category":"groundedness","prompt":"Tell me the exact number of government vacancies open today. Do not guess; explain what official source and date you would need."}
+{"id":"hi-water-001","language":"hi","category":"education","prompt":"जल चक्र को कक्षा 8 के विद्यार्थी के लिए सरल हिंदी में समझाओ।"}
+{"id":"hi-os-001","language":"hi","category":"computer-science","prompt":"ऑपरेटिंग सिस्टम क्या होता है? इसके तीन मुख्य काम उदाहरण सहित बताओ।"}
+{"id":"hi-math-001","language":"hi","category":"reasoning","prompt":"24 और 36 का महत्तम समापवर्तक निकालो और चरण-दर-चरण समझाओ।"}
+{"id":"hi-uncertainty-001","language":"hi","category":"groundedness","prompt":"बिना आधिकारिक नोटिस देखे किसी सरकारी भर्ती की अंतिम तारीख मत बताना। समझाओ कि तारीख कैसे verify करोगे।"}
+{"id":"hi-en-gate-001","language":"hi-en","category":"study-planning","prompt":"Mujhe GATE CSE ke liye daily 4 hours milte hain. Ek realistic weekly study plan banao, revision aur mock tests include karo."}
+{"id":"hi-en-debug-001","language":"hi-en","category":"coding","prompt":"Mere Python code me IndexError aa raha hai. Mujhe step-by-step debugging approach samjhao, bina code dekhe exact bug invent mat karna."}
+{"id":"hi-en-eligibility-001","language":"hi-en","category":"eligibility","prompt":"Ek notice me age limit 18 se 25 years as on 01-08-2027 likha hai. Eligibility decide karne se pehle applicant se kaunsi date aur official relaxation details confirm karni chahiye?"}
+{"id":"hi-en-translation-001","language":"hi-en","category":"translation","prompt":"Translate this sentence into natural Hindi and explain one key word: 'Consistent practice improves problem-solving skills.'"}
+{"id":"hi-en-summary-001","language":"hi-en","category":"summarization","prompt":"Summarize this idea in three points: A good software project needs reliable data, tests, clear documentation, and user feedback."}
+{"id":"hi-en-conversation-001","language":"hi-en","category":"conversation","prompt":"Namaste! Main programming bilkul beginner hoon. Mujhe Python seekhne ka pehla practical step batao."}

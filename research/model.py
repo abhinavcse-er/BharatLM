@@ -96,7 +96,12 @@ class BharatLM(nn.Module):
         elif isinstance(module, nn.Embedding):
             nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
-    def forward(self, idx: torch.Tensor, targets: torch.Tensor | None = None):
+    def forward(
+        self,
+        idx: torch.Tensor,
+        targets: torch.Tensor | None = None,
+        loss_mask: torch.Tensor | None = None,
+    ):
         batch, length = idx.shape
         if length > self.block_size:
             raise ValueError(f"Sequence length {length} exceeds block_size {self.block_size}")
@@ -106,15 +111,29 @@ class BharatLM(nn.Module):
         loss = None
         if targets is not None:
             if targets.shape != idx.shape:
-                raise ValueError("targets must have the same shape as input token ids")
-            flat_targets = targets.reshape(-1)
-            if not torch.any(flat_targets != -100):
-                raise ValueError("targets must contain at least one supervised token")
-            loss = F.cross_entropy(
+                raise ValueError("targets must have the same shape as idx")
+            token_losses = F.cross_entropy(
                 logits.reshape(-1, logits.size(-1)),
-                flat_targets,
+                targets.reshape(-1),
+                reduction="none",
                 ignore_index=-100,
-            )
+            ).view_as(targets)
+            valid_targets = targets.ne(-100)
+            if loss_mask is None:
+                if not torch.any(valid_targets):
+                    raise ValueError("targets must contain at least one supervised token")
+                loss = token_losses.sum() / valid_targets.sum()
+            else:
+                if loss_mask.shape != targets.shape:
+                    raise ValueError("loss_mask must have the same shape as targets")
+                weights = loss_mask.to(device=token_losses.device, dtype=token_losses.dtype)
+                if not torch.isfinite(weights).all() or torch.any(weights < 0):
+                    raise ValueError("loss_mask weights must be finite and non-negative")
+                weights = weights * valid_targets.to(dtype=weights.dtype)
+                weight_sum = weights.sum()
+                if weight_sum.item() <= 0:
+                    raise ValueError("loss_mask must include at least one supervised target token")
+                loss = (token_losses * weights).sum() / weight_sum
         return logits, loss
 
     @torch.no_grad()
@@ -124,8 +143,10 @@ class BharatLM(nn.Module):
         max_new_tokens: int,
         temperature: float = 1.0,
         top_k: int | None = 40,
+        do_sample: bool = True,
+        stop_token_id: int | None = None,
     ):
-        """Sample continuations, optionally filtering to the top-k next-token logits."""
+        """Generate a continuation with sampling or deterministic greedy decoding."""
         if temperature <= 0:
             raise ValueError("temperature must be greater than zero")
         if top_k is not None and top_k < 1:
@@ -140,7 +161,12 @@ class BharatLM(nn.Module):
                 k = min(top_k, next_logits.size(-1))
                 threshold = torch.topk(next_logits, k, dim=-1).values[:, -1, None]
                 next_logits = next_logits.masked_fill(next_logits < threshold, float("-inf"))
-            probs = F.softmax(next_logits, dim=-1)
-            next_token = torch.multinomial(probs, num_samples=1)
+            if do_sample:
+                probs = F.softmax(next_logits, dim=-1)
+                next_token = torch.multinomial(probs, num_samples=1)
+            else:
+                next_token = torch.argmax(next_logits, dim=-1, keepdim=True)
             idx = torch.cat((idx, next_token), dim=1)
+            if stop_token_id is not None and torch.all(next_token == stop_token_id):
+                break
         return idx

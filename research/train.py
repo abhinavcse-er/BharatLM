@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -10,9 +11,10 @@ import random
 
 import torch
 
+from research.byte_subword_tokenizer import ByteSubwordTokenizer
+from research.byte_tokenizer import ByteBPETokenizer
 from research.data_split import split_text_for_validation
 from research.model import BharatLM
-from research.byte_tokenizer import ByteBPETokenizer
 from research.schedule import warmup_cosine_lr
 from research.tokenizer import BPETokenizer, CharTokenizer
 from research.validation import fixed_eval_starts
@@ -35,7 +37,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--block-size", type=int, default=32)
     parser.add_argument("--vocab-size", type=int, default=512)
-    parser.add_argument("--tokenizer", choices=("bpe", "char", "byte-bpe"), default="bpe")
+    parser.add_argument("--tokenizer", choices=("bpe", "char", "byte-bpe", "byte-subword"), default="bpe")
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--weight-decay", type=float, default=0.1)
     parser.add_argument("--warmup-steps", type=int, default=50)
@@ -53,10 +55,12 @@ def main():
 
     if min(args.steps, args.batch_size, args.block_size, args.eval_interval, args.eval_batches) < 1:
         parser.error("steps, batch-size, block-size, eval-interval and eval-batches must be positive")
-    if args.vocab_size < 4 or args.d_model < 1 or args.n_heads < 1 or args.n_layers < 1:
-        parser.error("vocab-size, d-model, n-heads and n-layers must be positive (vocab-size >= 4)")
     if args.tokenizer == "byte-bpe" and args.vocab_size < 256:
         parser.error("--vocab-size must be at least 256 for byte-bpe")
+    if args.tokenizer == "byte-subword" and args.vocab_size < 263:
+        parser.error("--vocab-size must be at least 263 for byte-subword")
+    if args.vocab_size < 4 or args.d_model < 1 or args.n_heads < 1 or args.n_layers < 1:
+        parser.error("vocab-size, d-model, n-heads and n-layers must be positive (vocab-size >= 4)")
     if args.d_model % args.n_heads:
         parser.error("--d-model must be divisible by --n-heads")
     if not 0 <= args.dropout < 1 or args.learning_rate <= 0 or args.weight_decay < 0:
@@ -70,6 +74,8 @@ def main():
     dataset_report = None
     dataset_sha256 = None
     if args.require_dataset_report:
+        if not args.validation_data:
+            parser.error("--require-dataset-report requires a separate --validation-data file")
         report_path = training_path.parent / "dataset_report.json"
         if not report_path.is_file():
             parser.error(f"Required dataset report not found: {report_path}")
@@ -96,6 +102,17 @@ def main():
         train_text = corpus
         validation_text = validation_path.read_text(encoding="utf-8")
         validation_source = str(validation_path)
+        if dataset_report is not None:
+            for data_path, text_value, field in (
+                (training_path, train_text, "train_sha256"),
+                (validation_path, validation_text, "validation_sha256"),
+            ):
+                expected = dataset_report.get(field)
+                if not isinstance(expected, str) or len(expected) != 64:
+                    parser.error(f"Required dataset report has no valid {field}")
+                actual = hashlib.sha256(text_value.encode("utf-8")).hexdigest()
+                if actual != expected:
+                    parser.error(f"Dataset fingerprint mismatch for {data_path}")
     else:
         try:
             train_text, validation_text = split_text_for_validation(corpus)
@@ -103,8 +120,11 @@ def main():
             parser.error(str(exc))
         validation_source = "last 10% of the corpus, split at a line boundary"
 
-    # Fit every tokenizer on training text only; byte-bpe can encode unseen UTF-8 bytes.
-    if args.tokenizer == "byte-bpe":
+    # Fit tokenizer on training text only. Validation-only characters become <unk>
+    # for BPE rather than leaking into the learned vocabulary.
+    if args.tokenizer == "byte-subword":
+        tokenizer = ByteSubwordTokenizer.train([train_text], vocab_size=args.vocab_size)
+    elif args.tokenizer == "byte-bpe":
         tokenizer = ByteBPETokenizer.train(train_text, vocab_size=args.vocab_size)
     elif args.tokenizer == "bpe":
         tokenizer = BPETokenizer.train(train_text, vocab_size=args.vocab_size)
@@ -209,6 +229,7 @@ def main():
         "bpe": ".tokenizer.json",
         "char": ".vocab.json",
         "byte-bpe": ".bytebpe.json",
+        "byte-subword": ".byte-tokenizer.json",
     }[args.tokenizer]
     tokenizer_path = output.with_suffix(tokenizer_suffix)
     tokenizer.save(tokenizer_path)
