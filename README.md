@@ -156,6 +156,16 @@ The eligibility engine returns `needs_review` whenever a notice contains additio
 
 Job records must be sourced and verified; the initial version does not invent vacancies.
 
+## BharatLM V2 quality work
+
+The V2 research pipeline adds:
+- A lossless UTF-8 byte-fallback subword tokenizer (`research/byte_subword_tokenizer.py`) so unseen Hindi/Unicode characters are never mapped to an unknown token.
+- License/provenance-aware conversation preparation (`research/prepare_sft_data.py`).
+- Assistant-response-only supervised fine-tuning (`research/train_sft.py`).
+- Deterministic fixed-prompt output evaluation with human-review fields (`research/evaluate_chat.py` and `data/evaluation/v2/prompts.jsonl`).
+
+See [BharatLM V2 training and evaluation](docs/BHARATLM_V2_TRAINING.md) for source formats, commands, GPU requirements and acceptance criteria. These are pipeline improvements, not evidence that a new checkpoint is already accurate. The current V1 checkpoint remains an educational baseline.
+
 ## Repository layout
 
 - `app/` — API, schemas, conservative eligibility rules, official-source allow-list and notice-provenance gate.
@@ -163,9 +173,9 @@ Job records must be sourced and verified; the initial version does not invent va
 - `data/evaluation/candidates/` — source-linked notice extraction seeds awaiting human review; never treated as live vacancies.
 - `docs/NOTICE_REVIEW_WORKFLOW.md` — evidence, review and freshness requirements before any notice can be considered publishable.
 - `tests/` — automated API, eligibility, tokenizer and model tests.
-- `research/` — Wikidata dataset builder, BPE/character tokenizers, Transformer, training, generation and corpus preparation.
+- `research/` — dataset builders, BPE/byte-subword/character tokenizers, Transformer, pretraining, assistant-only SFT, generation and evaluation.
 - `data/` — tiny training smoke corpus, source manifest, [Dataset v1 plan](data/DATASET_V1.md) and [dataset guide](data/DATASET_GUIDE.md).
-- `docs/` — [official-source ingestion safeguards](docs/OFFICIAL_SOURCE_INGESTION.md), [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
+- `docs/` — [BharatLM V2 training and evaluation](docs/BHARATLM_V2_TRAINING.md), [official-source ingestion safeguards](docs/OFFICIAL_SOURCE_INGESTION.md), [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
 - `.github/workflows/` — Tests, CodeQL, Scorecard, pip-audit, dataset build, dataset training, and legacy smoke training/evaluation.
 
 ## Safety and privacy
@@ -201,16 +211,3 @@ The GitHub Pages dashboard includes a prompt UI. Its inference service is hosted
 5. Open [BharatLM Studio](https://abhinavcse-er.github.io/BharatLM/) and submit a prompt.
 
 The free Render instance may sleep when idle, so the first request can take time. The API applies a small per-IP rate limit. The current model is a tiny educational checkpoint; it may generate incoherent text and is not a reliable assistant. Do not use it for high-stakes decisions.
-
-
-## BharatLM V2 — multilingual tokenizer, instruction tuning and evaluation
-
-The V2 model-quality pipeline adds a UTF-8 byte-fallback BPE tokenizer, assistant-response-only supervised fine-tuning (SFT), and a fixed Hindi/English/Hinglish prompt comparison workflow. See [Model V2 training guide](docs/MODEL_V2_TRAINING.md).
-
-- Tokenizer: `research/byte_tokenizer.py` guarantees lossless byte coverage for unseen Unicode text. Its pure-Python trainer is a bounded reference implementation, not the final large-corpus production trainer.
-- SFT preparation: `research.prepare_sft` validates source URL, allowed license metadata, human-review attestation and a no-personal-data declaration, then splits the corpus reproducibly.
-- SFT training: `research.sft_train` applies cross-entropy only to assistant response tokens; prompt and padding labels are ignored.
-- Fixed evaluation: `data/evaluation/hindi_english_prompts.jsonl` contains the same 12 Hindi, English and Hinglish prompts for baseline/candidate output comparison using `research.evaluate_prompts`.
-- CPU smoke: [BharatLM V2 CPU pipeline workflow](.github/workflows/model-v2-smoke.yml) exercises pretraining, SFT and output comparison with tiny synthetic fixtures. It is not a large-scale training run or evidence of better language quality.
-
-No model-quality improvement is claimed until a new checkpoint beats the previous checkpoint on the same held-out prompts and task-specific evaluations, with human review of factuality and language quality. Full-scale pretraining still needs licensed corpus curation and separately budgeted GPU compute.
