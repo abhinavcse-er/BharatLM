@@ -70,7 +70,7 @@ def prepare_sft_data(
     for source in manifest["sources"]:
         if not isinstance(source, dict):
             raise ValueError("Each SFT source entry must be an object")
-        required = ("source_id", "title", "url", "license", "license_url", "attribution", "privacy_reviewed", "contains_personal_data")
+        required = ("source_id", "title", "url", "license", "license_url", "attribution")
         for field in required:
             if not isinstance(source.get(field), str) or not source[field].strip():
                 raise ValueError(f"SFT source is missing required field: {field}")
@@ -81,9 +81,9 @@ def prepare_sft_data(
             raise ValueError(f"Duplicate SFT source_id: {source_id}")
         if not source["url"].startswith("https://") or not source["license_url"].startswith("https://"):
             raise ValueError(f"SFT source URLs must use HTTPS: {source_id}")
-        if source["privacy_reviewed"] is not True:
+        if source.get("privacy_reviewed") is not True:
             raise ValueError(f"SFT source must have privacy_reviewed=true: {source_id}")
-        if source["contains_personal_data"] is not False:
+        if source.get("contains_personal_data") is not False:
             raise ValueError(f"SFT source must explicitly attest contains_personal_data=false: {source_id}")
         license_name = source["license"].upper()
         if license_name not in ALLOWED_LICENSES:
