@@ -30,6 +30,7 @@ from app.schemas import EligibilityRequest, EligibilityResult
 from app.source_registry import load_source_registry
 from app.source_status import build_source_status_report
 from app.upsc_adapter import get_upsc_discovery_page
+from app.bpsc_adapter import get_bpsc_discovery_page
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -194,6 +195,39 @@ def discover_upsc_notices(payload: UPSCDiscoveryRequest):
     return {
         "source_id": "upsc",
         "page_type": page.page_type,
+        "page_label": page.label,
+        "source_page_url": document.final_url,
+        "retrieved_at": document.retrieved_at,
+        "page_sha256": document.content_sha256,
+        "candidate_count": len(candidates),
+        "candidates": [candidate.__dict__ for candidate in candidates],
+        "publication_status": "not_published",
+        "review_required": True,
+        "next_step": "Submit a primary notice with page-level evidence through the authenticated review workflow.",
+    }
+
+
+@app.post("/api/v1/sources/bpsc/discover")
+def discover_bpsc_notices():
+    """Discover candidate document links from the fixed official BPSC listing page."""
+    sources = load_source_registry()
+    try:
+        page = get_bpsc_discovery_page(sources=sources)
+        document = fetch_official_document("bpsc", page.url, sources=sources)
+        if document.content_type not in {"text/html", "application/xhtml+xml"}:
+            raise HTTPException(status_code=415, detail="BPSC discovery page must be HTML.")
+        candidates = discover_notice_links(
+            source_id="bpsc",
+            source_page_url=page.url,
+            html=document.content,
+            sources=sources,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="BPSC source is missing from the registry.") from exc
+    except (SafeFetchError, NoticeDiscoveryError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "source_id": "bpsc",
         "page_label": page.label,
         "source_page_url": document.final_url,
         "retrieved_at": document.retrieved_at,
