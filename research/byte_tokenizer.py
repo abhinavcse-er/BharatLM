@@ -6,16 +6,16 @@ import re
 from collections import Counter
 from pathlib import Path
 
-# Keep whitespace as data and isolate runs so merges never cross word boundaries.
-_PIECE_PATTERN = re.compile(r"\\s+|[\\w]+|[^\\w\\s]+", re.UNICODE)
+# Whitespace is preserved as data; merges do not cross pre-tokenized pieces.
+_PIECE_PATTERN = re.compile(r"\s+|[\w]+|[^\w\s]+", re.UNICODE)
 _BASE_BYTES = [f"{value:02x}" for value in range(256)]
 
 
 class ByteBPETokenizer:
-    """A compact BPE tokenizer whose 256-byte alphabet guarantees UTF-8 coverage.
+    """BPE tokenizer with a complete 256-byte alphabet and no unknown characters.
 
-    This pure-Python trainer is intended for bounded experiments and CI smoke tests.
-    For very large corpora, use an optimized Rust/SentencePiece implementation.
+    The dependency-free trainer is intended for bounded experiments and CI smoke
+    tests. Large-corpus production training should use an optimized Rust trainer.
     """
 
     def __init__(self, tokens: list[str], merges: list[tuple[str, str]]):
@@ -29,10 +29,10 @@ class ByteBPETokenizer:
         self.merges = [tuple(pair) for pair in merges]
         known = set(_BASE_BYTES)
         for left, right in self.merges:
-            if left not in known or right not in known or left + right not in self.stoi:
-                raise ValueError("Byte BPE merge references a token not yet defined")
-            known.add(left + right)
-        self.merge_ranks = {pair: rank for rank, pair in enumerate(self.merges)}
+            merged = left + right
+            if left not in known or right not in known or merged not in self.stoi:
+                raise ValueError("Byte BPE merge references an undefined token")
+            known.add(merged)
 
     @property
     def vocab_size(self) -> int:
@@ -65,16 +65,14 @@ class ByteBPETokenizer:
             counts: Counter[tuple[str, str]] = Counter()
             for sequence in sequences:
                 counts.update(zip(sequence, sequence[1:]))
-            if not counts:
-                break
-
-            candidates = (
+            candidates = [
                 (pair, count)
                 for pair, count in counts.items()
                 if pair[0] + pair[1] not in known
-            )
-            best = min(candidates, key=lambda item: (-item[1], item[0]))
-            pair, frequency = best
+            ]
+            if not candidates:
+                break
+            pair, frequency = min(candidates, key=lambda item: (-item[1], item[0]))
             if frequency < min_frequency:
                 break
 
@@ -130,11 +128,11 @@ class ByteBPETokenizer:
     def decode(self, token_ids: list[int]) -> str:
         payload = bytearray()
         for token_id in token_ids:
-            token = self.itos[int(token_id)]
             try:
+                token = self.itos[int(token_id)]
                 payload.extend(bytes.fromhex(token))
-            except ValueError as exc:
-                raise ValueError(f"Invalid byte BPE token at id {token_id}") from exc
+            except (KeyError, ValueError, TypeError) as exc:
+                raise ValueError(f"Invalid byte BPE token id: {token_id}") from exc
         return payload.decode("utf-8", errors="replace")
 
     def save(self, path: str | Path) -> None:
@@ -146,7 +144,7 @@ class ByteBPETokenizer:
             "merges": [list(pair) for pair in self.merges],
         }
         target.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
 
