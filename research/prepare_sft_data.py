@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
-import re
 
 from research.prepare_data import ALLOWED_LICENSES
 
@@ -89,6 +88,7 @@ def prepare_sft_data(
 
     records: list[dict] = []
     seen: set[str] = set()
+    input_records = 0
     language_counts: Counter[str] = Counter()
     with input_path.open("r", encoding="utf-8") as handle:
         for line_number, raw_line in enumerate(handle, start=1):
@@ -98,6 +98,7 @@ def prepare_sft_data(
                 row = json.loads(raw_line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"Line {line_number}: invalid JSON: {exc.msg}") from exc
+            input_records += 1
             if not isinstance(row, dict):
                 raise ValueError(f"Line {line_number}: each JSONL row must be an object")
             source_id = row.get("source_id")
@@ -160,7 +161,7 @@ def prepare_sft_data(
         "conversations_total": len(records),
         "conversations_train": len(training),
         "conversations_validation": len(validation),
-        "duplicates_removed": sum(1 for _ in ()) if False else 0,
+        "duplicates_removed": input_records - len(records),
         "languages": dict(sorted(language_counts.items())),
         "sources": [
             {
