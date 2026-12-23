@@ -6,6 +6,7 @@ from pathlib import Path
 
 import torch
 
+from research.byte_subword_tokenizer import ByteSubwordTokenizer
 from research.model import BharatLM
 from research.tokenizer import BPETokenizer, CharTokenizer
 
@@ -33,7 +34,9 @@ def main():
         path.with_suffix(".vocab.json").name,
     )
     tokenizer_path = path.parent / tokenizer_file
-    if tokenizer_type == "bpe":
+    if tokenizer_type == "byte-subword":
+        tokenizer = ByteSubwordTokenizer.load(tokenizer_path)
+    elif tokenizer_type == "bpe":
         tokenizer = BPETokenizer.load(tokenizer_path)
     elif tokenizer_type == "char":
         tokenizer = CharTokenizer.load(tokenizer_path)
