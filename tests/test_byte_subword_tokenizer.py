@@ -68,3 +68,23 @@ def test_empty_training_data_is_rejected():
 def test_decode_handles_incomplete_generated_utf8_bytes_without_crashing():
     tokenizer = ByteSubwordTokenizer.train(["hello world"], vocab_size=300)
     assert tokenizer.decode([255]) == "�"
+
+
+def test_training_samples_across_the_full_corpus_not_only_the_prefix():
+    tokenizer = ByteSubwordTokenizer.train(
+        ["AAAAAAAA", "नमस्ते"],
+        vocab_size=300,
+        min_frequency=1,
+        max_training_bytes=32,
+        max_token_bytes=2,
+        sample_seed=1,
+    )
+    # Seed 1 selects the later corpus chunk in reservoir sampling.
+    assert any(token.startswith(b"\xe0\xa4") for token in tokenizer.tokens[256:])
+
+
+def test_sampling_is_deterministic_with_explicit_seed():
+    corpus = ["English words " * 100, "हिंदी शब्द " * 100, "Hinglish text " * 100]
+    first = ByteSubwordTokenizer.train(corpus, vocab_size=400, sample_seed=17)
+    second = ByteSubwordTokenizer.train(corpus, vocab_size=400, sample_seed=17)
+    assert first.tokens == second.tokens
