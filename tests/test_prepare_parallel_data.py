@@ -56,3 +56,38 @@ def test_rejects_single_document_group(tmp_path):
     m=_manifest(tmp_path/"sources.json")
     t=_tsv(tmp_path/"pairs.tsv",[("fixture","same","Mahatma Gandhi","महात्मा गांधी"),("fixture","same","Good morning","सुप्रभात")])
     with pytest.raises(ValueError,match="distinct document_id groups"): prepare_parallel_data(t,m,tmp_path/"out")
+
+
+def test_rejects_non_object_manifest(tmp_path):
+    m=tmp_path/"sources.json"
+    m.write_text("[]",encoding="utf-8")
+    t=_tsv(tmp_path/"pairs.tsv",[
+      ("fixture","doc-a","Mahatma Gandhi","महात्मा गांधी"),
+      ("fixture","doc-b","Good morning","सुप्रभात")])
+    with pytest.raises(ValueError,match="JSON object"):
+        prepare_parallel_data(t,m,tmp_path/"out")
+
+
+@pytest.mark.parametrize("bad_url", ["https://", "https:// user@example.org/data", "http://example.org/data"])
+def test_rejects_malformed_or_non_https_source_urls(tmp_path,bad_url):
+    m=_manifest(tmp_path/"sources.json",url=bad_url)
+    t=_tsv(tmp_path/"pairs.tsv",[
+      ("fixture","doc-a","Mahatma Gandhi","महात्मा गांधी"),
+      ("fixture","doc-b","Good morning","सुप्रभात")])
+    with pytest.raises(ValueError,match="valid HTTPS URL"):
+        prepare_parallel_data(t,m,tmp_path/"out")
+
+
+def test_document_group_never_crosses_train_validation_split(tmp_path):
+    m=_manifest(tmp_path/"sources.json")
+    t=_tsv(tmp_path/"pairs.tsv",[
+      ("fixture","shared-doc","Mahatma Gandhi","महात्मा गांधी"),
+      ("fixture","shared-doc","Good morning","सुप्रभात"),
+      ("fixture","other-doc","Thank you","धन्यवाद"),
+      ("fixture","third-doc","India is a country","भारत एक देश है")])
+    out=tmp_path/"out"
+    report=prepare_parallel_data(t,m,out,validation_ratio=.25,seed=11)
+    train={row["document_id"] for row in map(json.loads,(out/"train.jsonl").read_text(encoding="utf-8").splitlines())}
+    validation={row["document_id"] for row in map(json.loads,(out/"validation.jsonl").read_text(encoding="utf-8").splitlines())}
+    assert train.isdisjoint(validation)
+    assert report["document_groups_total"]==3
