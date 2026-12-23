@@ -38,13 +38,15 @@ The source manifest is JSON:
       "license": "CC-BY-4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "attribution": "Required attribution text",
-      "reviewed_for_ml": true
+      "reviewed_for_ml": true,
+      "privacy_reviewed": true,
+      "contains_personal_data": false
     }
   ]
 }
 ```
 
-The preparer accepts only licenses already listed in `research.prepare_data.ALLOWED_LICENSES`, requires HTTPS source/license URLs and `reviewed_for_ml=true`. That flag is a maintainer attestation, not independent legal advice. Check the actual dataset card, license, attribution, non-commercial restrictions, and redistribution terms before creating the manifest. Do not mark a source reviewed merely to make the script pass.
+The preparer accepts only licenses already listed in `research.prepare_data.ALLOWED_LICENSES`, requires HTTPS source/license URLs, `reviewed_for_ml=true`, `privacy_reviewed=true`, and `contains_personal_data=false`. These are maintainer attestations, not automated PII detection or independent legal advice. A human must inspect the complete dataset/source, its license, attribution, non-commercial restrictions, redistribution terms, and privacy characteristics before creating the manifest. Do not mark a source reviewed merely to make the script pass. Never train on applicant profiles or personal application documents.
 
 ## Prepare and train
 
