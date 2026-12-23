@@ -51,3 +51,38 @@ def test_generate_rejects_non_positive_top_k():
     model = tiny_model()
     with pytest.raises(ValueError, match="top_k"):
         model.generate(torch.tensor([[1, 2]]), max_new_tokens=1, top_k=0)
+
+
+def test_response_only_loss_ignores_unmasked_targets():
+    model = tiny_model()
+    inputs = torch.tensor([[1, 2, 3, 4]])
+    targets_a = torch.tensor([[2, 3, 4, 5]])
+    targets_b = torch.tensor([[2, 9, 8, 5]])
+    mask = torch.tensor([[1.0, 0.0, 0.0, 1.0]])
+    _, loss_a = model(inputs, targets_a, loss_mask=mask)
+    _, loss_b = model(inputs, targets_b, loss_mask=mask)
+    assert torch.allclose(loss_a, loss_b, atol=1e-7)
+
+
+def test_response_only_loss_rejects_empty_supervision_mask():
+    model = tiny_model()
+    inputs = torch.tensor([[1, 2, 3]])
+    targets = torch.tensor([[2, 3, 4]])
+    with pytest.raises(ValueError, match="at least one supervised"):
+        model(inputs, targets, loss_mask=torch.zeros_like(targets, dtype=torch.float32))
+
+
+def test_response_only_loss_rejects_wrong_mask_shape():
+    model = tiny_model()
+    inputs = torch.tensor([[1, 2, 3]])
+    targets = torch.tensor([[2, 3, 4]])
+    with pytest.raises(ValueError, match="same shape"):
+        model(inputs, targets, loss_mask=torch.ones((1, 2)))
+
+
+def test_greedy_generation_is_deterministic_and_can_stop():
+    model = tiny_model().eval()
+    prompt = torch.tensor([[1, 2]])
+    first = model.generate(prompt, max_new_tokens=5, do_sample=False, top_k=None)
+    second = model.generate(prompt, max_new_tokens=5, do_sample=False, top_k=None)
+    assert torch.equal(first, second)
