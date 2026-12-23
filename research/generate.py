@@ -33,7 +33,9 @@ def main():
         path.with_suffix(".vocab.json").name,
     )
     tokenizer_path = path.parent / tokenizer_file
-    if tokenizer_type == "bpe":
+    if tokenizer_type == "byte-bpe":
+        tokenizer = ByteBPETokenizer.load(tokenizer_path)
+    elif tokenizer_type == "bpe":
         tokenizer = BPETokenizer.load(tokenizer_path)
     elif tokenizer_type == "char":
         tokenizer = CharTokenizer.load(tokenizer_path)
