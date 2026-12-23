@@ -42,6 +42,11 @@ def test_prepare_creates_deterministic_document_split(tmp_path):
     assert report["dataset_version"] == "1.0.0"
     assert len(report["dataset_sha256"]) == 64
     assert report["documents_by_language"] == {"en": 2}
+    train_text = (tmp_path / "out/train.txt").read_text(encoding="utf-8")
+    validation_text = (tmp_path / "out/validation.txt").read_text(encoding="utf-8")
+    import hashlib
+    assert report["train_sha256"] == hashlib.sha256(train_text.encode("utf-8")).hexdigest()
+    assert report["validation_sha256"] == hashlib.sha256(validation_text.encode("utf-8")).hexdigest()
     assert (tmp_path / "out/train.txt").exists()
     assert (tmp_path / "out/validation.txt").exists()
     assert (tmp_path / "out/dataset_report.json").exists()
