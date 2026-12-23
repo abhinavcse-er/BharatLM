@@ -28,7 +28,7 @@ def _validate_messages(value: object, line_number: int) -> list[dict]:
             raise ValueError(f"Line {line_number}: message {index} must be an object")
         role = message.get("role")
         text = message.get("content")
-        if role not in ROLES or not isinstance(text, str) or not text.strip():
+        if not isinstance(role, str) or role not in ROLES or not isinstance(text, str) or not text.strip():
             raise ValueError(f"Line {line_number}: message {index} has invalid role/content")
         text = text.strip()
         if len(text) > 20_000:
@@ -75,6 +75,8 @@ def prepare_sft_data(
             if not isinstance(source.get(field), str) or not source[field].strip():
                 raise ValueError(f"SFT source is missing required field: {field}")
         source_id = source["source_id"]
+        if not source_id.strip():
+            raise ValueError("SFT source_id must not be empty")
         if source_id in sources:
             raise ValueError(f"Duplicate SFT source_id: {source_id}")
         if not source["url"].startswith("https://") or not source["license_url"].startswith("https://"):
@@ -88,6 +90,7 @@ def prepare_sft_data(
 
     records: list[dict] = []
     seen: set[str] = set()
+    seen_ids: set[str] = set()
     input_records = 0
     language_counts: Counter[str] = Counter()
     with input_path.open("r", encoding="utf-8") as handle:
@@ -102,10 +105,10 @@ def prepare_sft_data(
             if not isinstance(row, dict):
                 raise ValueError(f"Line {line_number}: each JSONL row must be an object")
             source_id = row.get("source_id")
-            if source_id not in sources:
+            if not isinstance(source_id, str) or source_id not in sources:
                 raise ValueError(f"Line {line_number}: unknown or unreviewed source_id {source_id!r}")
             language = row.get("language")
-            if language not in LANGUAGES:
+            if not isinstance(language, str) or language not in LANGUAGES:
                 raise ValueError(f"Line {line_number}: language must be one of {sorted(LANGUAGES)}")
             messages = _validate_messages(row.get("messages"), line_number)
             canonical = _canonical_messages(messages)
@@ -118,6 +121,9 @@ def prepare_sft_data(
                 record_id = fingerprint[:16]
             if not isinstance(record_id, str) or not record_id.strip():
                 raise ValueError(f"Line {line_number}: id must be a non-empty string")
+            if record_id in seen_ids:
+                raise ValueError(f"Line {line_number}: duplicate conversation id {record_id!r}")
+            seen_ids.add(record_id)
             records.append({
                 "id": record_id,
                 "source_id": source_id,
