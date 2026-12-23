@@ -8,6 +8,8 @@ from pathlib import Path
 
 import torch
 
+from research.byte_subword_tokenizer import ByteSubwordTokenizer
+from research.byte_tokenizer import ByteBPETokenizer
 from research.model import BharatLM
 from research.tokenizer import BPETokenizer, CharTokenizer
 
@@ -27,7 +29,9 @@ def main() -> None:
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
     tokenizer_path = checkpoint_path.parent / checkpoint["tokenizer_file"]
     tokenizer_type = checkpoint.get("tokenizer_type", "char")
-    if tokenizer_type == "byte-bpe":
+    if tokenizer_type == "byte-subword":
+        tokenizer = ByteSubwordTokenizer.load(tokenizer_path)
+    elif tokenizer_type == "byte-bpe":
         tokenizer = ByteBPETokenizer.load(tokenizer_path)
     elif tokenizer_type == "bpe":
         tokenizer = BPETokenizer.load(tokenizer_path)
