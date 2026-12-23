@@ -27,7 +27,9 @@ def main() -> None:
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
     tokenizer_path = checkpoint_path.parent / checkpoint["tokenizer_file"]
     tokenizer_type = checkpoint.get("tokenizer_type", "char")
-    if tokenizer_type == "bpe":
+    if tokenizer_type == "byte-bpe":
+        tokenizer = ByteBPETokenizer.load(tokenizer_path)
+    elif tokenizer_type == "bpe":
         tokenizer = BPETokenizer.load(tokenizer_path)
     elif tokenizer_type == "char":
         tokenizer = CharTokenizer.load(tokenizer_path)

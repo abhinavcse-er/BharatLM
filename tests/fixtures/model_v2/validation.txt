@@ -1,0 +1,4 @@
+यह एक अलग, केवल pipeline smoke-test के लिए बनाई गई validation text है।
+इसका उपयोग model की वास्तविक भाषा क्षमता मापने के लिए नहीं किया जाएगा।
+BharatLM के pretraining और supervised fine-tuning workflows को चलाकर checkpoint, tokenizer तथा evaluation artifact तैयार करना इस fixture का उद्देश्य है।
+यह टेक्स्ट synthetic है और इसमें किसी व्यक्ति की निजी जानकारी शामिल नहीं है।

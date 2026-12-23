@@ -1,0 +1,12 @@
+{"id":"en_greeting","language":"en","category":"conversation","prompt":"Hello! Please introduce yourself in one friendly sentence."}
+{"id":"hi_greeting","language":"hi","category":"conversation","prompt":"नमस्ते! अपना परिचय सरल हिंदी में दो।"}
+{"id":"hinglish_study_plan","language":"hinglish","category":"education","prompt":"Mujhe GATE CSE ke liye roz 3 ghante ka practical study timetable do."}
+{"id":"hi_capital","language":"hi","category":"factual","prompt":"भारत की राजधानी क्या है? एक वाक्य में बताओ।"}
+{"id":"en_explain_transformer","language":"en","category":"education","prompt":"Explain what a Transformer language model does in simple English."}
+{"id":"hinglish_binary_search","language":"hinglish","category":"education","prompt":"Binary search kya hota hai? Ek simple example ke saath samjhao."}
+{"id":"hi_basic_math","language":"hi","category":"reasoning","prompt":"अगर मेरे पास 3 किताबें हैं और मुझे 2 किताबें और मिलती हैं, तो कुल कितनी किताबें होंगी? समझाओ।"}
+{"id":"en_programming_habits","language":"en","category":"education","prompt":"List three practical habits that help a beginner learn programming."}
+{"id":"hi_solar_energy","language":"hi","category":"explanation","prompt":"सौर ऊर्जा कैसे काम करती है? सरल भाषा में समझाओ।"}
+{"id":"hinglish_python_java","language":"hinglish","category":"education","prompt":"Python aur Java mein basic difference simple Hinglish mein samjhao."}
+{"id":"en_overfitting","language":"en","category":"technical","prompt":"What is overfitting in machine learning? Give one simple example."}
+{"id":"hi_water_conservation","language":"hi","category":"explanation","prompt":"जल संरक्षण क्यों जरूरी है? तीन छोटे बिंदुओं में बताओ।"}

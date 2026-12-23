@@ -201,3 +201,16 @@ The GitHub Pages dashboard includes a prompt UI. Its inference service is hosted
 5. Open [BharatLM Studio](https://abhinavcse-er.github.io/BharatLM/) and submit a prompt.
 
 The free Render instance may sleep when idle, so the first request can take time. The API applies a small per-IP rate limit. The current model is a tiny educational checkpoint; it may generate incoherent text and is not a reliable assistant. Do not use it for high-stakes decisions.
+
+
+## BharatLM V2 — multilingual tokenizer, instruction tuning and evaluation
+
+The V2 model-quality pipeline adds a UTF-8 byte-fallback BPE tokenizer, assistant-response-only supervised fine-tuning (SFT), and a fixed Hindi/English/Hinglish prompt comparison workflow. See [Model V2 training guide](docs/MODEL_V2_TRAINING.md).
+
+- Tokenizer: `research/byte_tokenizer.py` guarantees lossless byte coverage for unseen Unicode text. Its pure-Python trainer is a bounded reference implementation, not the final large-corpus production trainer.
+- SFT preparation: `research.prepare_sft` validates source URL, allowed license metadata, human-review attestation and a no-personal-data declaration, then splits the corpus reproducibly.
+- SFT training: `research.sft_train` applies cross-entropy only to assistant response tokens; prompt and padding labels are ignored.
+- Fixed evaluation: `data/evaluation/hindi_english_prompts.jsonl` contains the same 12 Hindi, English and Hinglish prompts for baseline/candidate output comparison using `research.evaluate_prompts`.
+- CPU smoke: [BharatLM V2 CPU pipeline workflow](.github/workflows/model-v2-smoke.yml) exercises pretraining, SFT and output comparison with tiny synthetic fixtures. It is not a large-scale training run or evidence of better language quality.
+
+No model-quality improvement is claimed until a new checkpoint beats the previous checkpoint on the same held-out prompts and task-specific evaluations, with human review of factuality and language quality. Full-scale pretraining still needs licensed corpus curation and separately budgeted GPU compute.

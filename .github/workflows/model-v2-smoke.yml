@@ -1,0 +1,104 @@
+name: BharatLM V2 CPU pipeline smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "research/byte_tokenizer.py"
+      - "research/model.py"
+      - "research/train.py"
+      - "research/sft_data.py"
+      - "research/prepare_sft.py"
+      - "research/sft_train.py"
+      - "research/evaluate_prompts.py"
+      - "tests/test_model_v2_pipeline.py"
+      - "tests/fixtures/sft/**"
+      - "tests/fixtures/model_v2/**"
+      - "data/evaluation/hindi_english_prompts.jsonl"
+      - ".github/workflows/model-v2-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-smoke:
+    name: Tokenizer → pretrain smoke → SFT → prompt comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up locked Python environment
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9"
+          python-version: "3.11"
+          require-checksums: true
+          enable-cache: false
+      - name: Install locked CPU dependencies
+        run: uv sync --locked --group dev
+      - name: Run V2 unit tests
+        run: uv run --locked --group dev pytest -q tests/test_model_v2_pipeline.py
+      - name: Train tiny byte-BPE pretraining smoke checkpoint
+        run: |
+          mkdir -p artifacts/model
+          uv run --locked --group dev python -m research.train \
+            --data data/sample.txt \
+            --validation-data tests/fixtures/model_v2/validation.txt \
+            --steps 4 \
+            --batch-size 2 \
+            --block-size 64 \
+            --vocab-size 300 \
+            --tokenizer byte-bpe \
+            --learning-rate 0.001 \
+            --warmup-steps 1 \
+            --d-model 16 \
+            --n-heads 4 \
+            --n-layers 1 \
+            --dropout 0 \
+            --eval-interval 2 \
+            --eval-batches 1 \
+            --output artifacts/model/base.pt \
+            --metrics-output artifacts/model/base_metrics.json
+      - name: Prepare reviewed synthetic SFT smoke data
+        run: |
+          uv run --locked --group dev python -m research.prepare_sft \
+            --input tests/fixtures/sft/synthetic_chat.jsonl \
+            --tokenizer-type byte-bpe \
+            --tokenizer-file artifacts/model/base.bytebpe.json \
+            --max-length 65 \
+            --validation-ratio 0.25 \
+            --seed 42 \
+            --output-dir artifacts/model/sft-data
+      - name: Run assistant-only fine-tuning smoke test
+        run: |
+          uv run --locked --group dev python -m research.sft_train \
+            --checkpoint artifacts/model/base.pt \
+            --train-data artifacts/model/sft-data/train.jsonl \
+            --validation-data artifacts/model/sft-data/validation.jsonl \
+            --steps 2 \
+            --batch-size 2 \
+            --learning-rate 0.0001 \
+            --eval-interval 1 \
+            --output artifacts/model/candidate.pt \
+            --metrics-output artifacts/model/sft_metrics.json
+      - name: Compare baseline and candidate on fixed Hindi-English prompts
+        run: |
+          uv run --locked --group dev python -m research.evaluate_prompts \
+            --checkpoint artifacts/model/base.pt \
+            --candidate-checkpoint artifacts/model/candidate.pt \
+            --prompts data/evaluation/hindi_english_prompts.jsonl \
+            --max-new-tokens 8 \
+            --output artifacts/model/prompt_comparison.json
+      - name: Upload smoke artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bharatlm-v2-cpu-smoke
+          path: artifacts/model/
+          if-no-files-found: error
+          retention-days: 14
