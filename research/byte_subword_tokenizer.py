@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import Counter
 import json
 from pathlib import Path
+import random
 from typing import Iterable
 
 SPECIAL_TOKENS = (
@@ -53,22 +54,38 @@ class ByteSubwordTokenizer:
         min_frequency: int = 2,
         max_training_bytes: int = 250_000,
         max_token_bytes: int = 8,
+        sample_seed: int = 42,
     ) -> "ByteSubwordTokenizer":
         if vocab_size < 256 + len(SPECIAL_TOKENS):
             raise ValueError(f"vocab_size must be at least {256 + len(SPECIAL_TOKENS)}")
         if min_frequency < 1 or max_training_bytes < 1 or max_token_bytes < 2:
             raise ValueError("min_frequency/max_training_bytes/max_token_bytes must be positive")
+        if sample_seed < 0:
+            raise ValueError("sample_seed must be non-negative")
+
+        # Deterministic reservoir sampling across the entire input, rather than
+        # truncating at the beginning of the corpus (which biases vocabularies
+        # toward whichever language/source happens to be listed first).
+        chunk_bytes = min(1024, max_training_bytes)
+        capacity = max(1, max_training_bytes // chunk_bytes)
+        rng = random.Random(sample_seed)
         samples: list[bytes] = []
-        remaining = max_training_bytes
+        chunks_seen = 0
         for text in texts:
             if not isinstance(text, str):
                 raise ValueError("Tokenizer training input must contain strings")
-            if not text or remaining <= 0:
-                continue
-            encoded = text.encode("utf-8")[:remaining]
-            if encoded:
-                samples.append(encoded)
-                remaining -= len(encoded)
+            encoded = text.encode("utf-8")
+            for offset in range(0, len(encoded), chunk_bytes):
+                chunk = encoded[offset:offset + chunk_bytes]
+                if not chunk:
+                    continue
+                chunks_seen += 1
+                if len(samples) < capacity:
+                    samples.append(chunk)
+                else:
+                    slot = rng.randrange(chunks_seen)
+                    if slot < capacity:
+                        samples[slot] = chunk
         if not samples:
             raise ValueError("Tokenizer training corpus is empty")
 
