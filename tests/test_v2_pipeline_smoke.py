@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 
@@ -49,7 +50,7 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
 
     sft_train = tmp_path / "sft_train.jsonl"
     sft_validation = tmp_path / "sft_validation.jsonl"
-    sft_train.write_text(json.dumps({
+    train_payload = json.dumps({
         "id": "train-1",
         "source_id": "test-source",
         "language": "en",
@@ -57,8 +58,8 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
             {"role": "user", "content": "What is a transformer?"},
             {"role": "assistant", "content": "A transformer learns relationships between tokens."},
         ],
-    }, ensure_ascii=False) + "\n", encoding="utf-8")
-    sft_validation.write_text(json.dumps({
+    }, ensure_ascii=False) + "\\n"
+    validation_payload = json.dumps({
         "id": "val-1",
         "source_id": "test-source",
         "language": "hi",
@@ -66,12 +67,17 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
             {"role": "user", "content": "टोकन क्या है?"},
             {"role": "assistant", "content": "टोकन text की एक छोटी इकाई है।"},
         ],
-    }, ensure_ascii=False) + "\n", encoding="utf-8")
+    }, ensure_ascii=False) + "\\n"
+    sft_train.write_text(train_payload, encoding="utf-8")
+    sft_validation.write_text(validation_payload, encoding="utf-8")
     dataset_report = tmp_path / "sft_report.json"
     dataset_report.write_text(json.dumps({
         "training_eligible": True,
         "sample_mode": False,
         "dataset_version": "test",
+        "train_sha256": hashlib.sha256(train_payload.encode("utf-8")).hexdigest(),
+        "validation_sha256": hashlib.sha256(validation_payload.encode("utf-8")).hexdigest(),
+        "sources": [{"source_id": "test-source", "license": "CC-BY-4.0"}],
     }), encoding="utf-8")
 
     sft_checkpoint = tmp_path / "sft.pt"
