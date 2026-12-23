@@ -105,7 +105,16 @@ class BharatLM(nn.Module):
         logits = self.lm_head(self.final_norm(self.blocks(x)))
         loss = None
         if targets is not None:
-            loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), targets.reshape(-1))
+            if targets.shape != idx.shape:
+                raise ValueError("targets must have the same shape as input token ids")
+            flat_targets = targets.reshape(-1)
+            if not torch.any(flat_targets != -100):
+                raise ValueError("targets must contain at least one supervised token")
+            loss = F.cross_entropy(
+                logits.reshape(-1, logits.size(-1)),
+                flat_targets,
+                ignore_index=-100,
+            )
         return logits, loss
 
     @torch.no_grad()
