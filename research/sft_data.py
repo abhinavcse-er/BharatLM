@@ -91,6 +91,12 @@ def encode_conversation(record: dict, tokenizer, max_length: int = 2049) -> dict
         )
     if len(token_ids) > max_length:
         trim = len(token_ids) - max_length
+        first_target = next(index for index, is_target in enumerate(supervised) if is_target)
+        if trim > first_target - 1:
+            raise ValueError(
+                f"Record {record['id']} cannot fit its assistant response and one context token "
+                f"within max_length={max_length}"
+            )
         token_ids = token_ids[trim:]
         supervised = supervised[trim:]
 
