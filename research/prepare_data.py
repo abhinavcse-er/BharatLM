@@ -148,6 +148,8 @@ def prepare(
     output_dir.mkdir(parents=True, exist_ok=True)
     train_text = "\n\n".join(text for _, text in training_docs) + "\n"
     val_text = "\n\n".join(text for _, text in validation_docs) + "\n"
+    train_sha256 = hashlib.sha256(train_text.encode("utf-8")).hexdigest()
+    validation_sha256 = hashlib.sha256(val_text.encode("utf-8")).hexdigest()
     (output_dir / "train.txt").write_text(train_text, encoding="utf-8")
     (output_dir / "validation.txt").write_text(val_text, encoding="utf-8")
 
@@ -205,6 +207,8 @@ def prepare(
         "duplicates_removed": len(raw_files) - len(docs),
         "characters_train": len(train_text),
         "characters_validation": len(val_text),
+        "train_sha256": train_sha256,
+        "validation_sha256": validation_sha256,
         "licenses": [] if sample_mode else sorted({records[name]["license"] for name, _ in docs}),
         "sources": [
             {
