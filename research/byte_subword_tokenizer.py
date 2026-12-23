@@ -51,8 +51,8 @@ class ByteSubwordTokenizer:
         texts: Iterable[str],
         vocab_size: int = 4096,
         min_frequency: int = 2,
-        max_training_bytes: int = 2_000_000,
-        max_token_bytes: int = 16,
+        max_training_bytes: int = 250_000,
+        max_token_bytes: int = 8,
     ) -> "ByteSubwordTokenizer":
         if vocab_size < 256 + len(SPECIAL_TOKENS):
             raise ValueError(f"vocab_size must be at least {256 + len(SPECIAL_TOKENS)}")
