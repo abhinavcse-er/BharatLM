@@ -129,7 +129,7 @@ class ByteSubwordTokenizer:
                 output.extend(special.encode("utf-8"))
             else:
                 raise ValueError(f"Token id outside vocabulary: {token_id}")
-        return bytes(output).decode("utf-8", errors="strict")
+        return bytes(output).decode("utf-8", errors="replace")
 
     def save(self, path: str | Path) -> None:
         target = Path(path)
