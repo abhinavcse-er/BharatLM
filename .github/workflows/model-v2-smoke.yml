@@ -13,6 +13,7 @@ on:
       - "research/evaluate_prompts.py"
       - "tests/test_model_v2_pipeline.py"
       - "tests/fixtures/sft/**"
+      - "tests/fixtures/model_v2/**"
       - "data/evaluation/hindi_english_prompts.jsonl"
       - ".github/workflows/model-v2-smoke.yml"
   workflow_dispatch:
@@ -48,6 +49,7 @@ jobs:
           mkdir -p artifacts/model
           uv run --locked --group dev python -m research.train \
             --data data/sample.txt \
+            --validation-data tests/fixtures/model_v2/validation.txt \
             --steps 4 \
             --batch-size 2 \
             --block-size 64 \
