@@ -40,7 +40,7 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
         "--require-dataset-report",
         "--steps", "2",
         "--batch-size", "2",
-        "--block-size", "64",
+        "--block-size", "128",
         "--vocab-size", "300",
         "--tokenizer", "byte-subword",
         "--d-model", "16",
