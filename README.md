@@ -191,6 +191,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 MIT — see [LICENSE](LICENSE).
 
 
+## Inference API checkpoint compatibility
+
+The inference API loads the tokenizer named by the checkpoint metadata. It supports the legacy `bpe` and `char` tokenizers as well as the V2 `byte-subword` tokenizer, and rejects a checkpoint if its declared vocabulary size does not match the loaded tokenizer. The generation endpoint also accepts `do_sample=false` for deterministic greedy decoding. This decoding option does not improve model knowledge or translation ability; quality still depends on suitable training data, training and evaluation.
+
 ## Interactive BharatLM Studio
 
 The GitHub Pages dashboard includes a prompt UI. Its inference service is hosted separately because GitHub Pages only serves static files.
