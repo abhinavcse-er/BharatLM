@@ -116,15 +116,20 @@ class BharatLM(nn.Module):
                 logits.reshape(-1, logits.size(-1)),
                 targets.reshape(-1),
                 reduction="none",
+                ignore_index=-100,
             ).view_as(targets)
+            valid_targets = targets.ne(-100)
             if loss_mask is None:
-                loss = token_losses.mean()
+                if not torch.any(valid_targets):
+                    raise ValueError("targets must contain at least one supervised token")
+                loss = token_losses.sum() / valid_targets.sum()
             else:
                 if loss_mask.shape != targets.shape:
                     raise ValueError("loss_mask must have the same shape as targets")
                 weights = loss_mask.to(device=token_losses.device, dtype=token_losses.dtype)
                 if not torch.isfinite(weights).all() or torch.any(weights < 0):
                     raise ValueError("loss_mask weights must be finite and non-negative")
+                weights = weights * valid_targets.to(dtype=weights.dtype)
                 weight_sum = weights.sum()
                 if weight_sum.item() <= 0:
                     raise ValueError("loss_mask must include at least one supervised target token")
