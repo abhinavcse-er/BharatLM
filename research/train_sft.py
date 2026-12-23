@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -105,8 +106,28 @@ def main() -> None:
     report = json.loads(Path(args.dataset_report).read_text(encoding="utf-8"))
     if report.get("training_eligible") is not True or report.get("sample_mode") is not False:
         parser.error("Refusing to fine-tune on sample or unreviewed data")
-    train_rows = load_jsonl(Path(args.train_data))
-    validation_rows = load_jsonl(Path(args.validation_data))
+    train_path = Path(args.train_data)
+    validation_path = Path(args.validation_data)
+    for path, field in (
+        (train_path, "train_sha256"),
+        (validation_path, "validation_sha256"),
+    ):
+        expected = report.get(field)
+        if not isinstance(expected, str) or len(expected) != 64:
+            parser.error(f"SFT dataset report is missing a valid {field}")
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != expected:
+            parser.error(f"SFT data fingerprint mismatch for {path}")
+    sources = report.get("sources")
+    if not isinstance(sources, list) or not sources:
+        parser.error("SFT dataset report must list reviewed sources")
+    for source in sources:
+        if not isinstance(source, dict) or source.get("license") not in {
+            "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN"
+        }:
+            parser.error("SFT dataset report contains an unapproved or missing source license")
+    train_rows = load_jsonl(train_path)
+    validation_rows = load_jsonl(validation_path)
     block_size = int(checkpoint["block_size"])
     train_examples = [encode_conversation(row, tokenizer, block_size) for row in train_rows]
     validation_examples = [encode_conversation(row, tokenizer, block_size) for row in validation_rows]
