@@ -86,3 +86,18 @@ def test_greedy_generation_is_deterministic_and_can_stop():
     first = model.generate(prompt, max_new_tokens=5, do_sample=False, top_k=None)
     second = model.generate(prompt, max_new_tokens=5, do_sample=False, top_k=None)
     assert torch.equal(first, second)
+
+
+@pytest.mark.parametrize(
+    "mask",
+    [
+        torch.tensor([[1.0, float("nan"), 0.0]]),
+        torch.tensor([[1.0, -1.0, 1.0]]),
+    ],
+)
+def test_response_only_loss_rejects_non_finite_or_negative_weights(mask):
+    model = tiny_model()
+    inputs = torch.tensor([[1, 2, 3]])
+    targets = torch.tensor([[2, 3, 4]])
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        model(inputs, targets, loss_mask=mask)
