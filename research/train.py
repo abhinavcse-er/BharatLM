@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -68,6 +69,8 @@ def main():
     dataset_report = None
     dataset_sha256 = None
     if args.require_dataset_report:
+        if not args.validation_data:
+            parser.error("--require-dataset-report requires a separate --validation-data file")
         report_path = training_path.parent / "dataset_report.json"
         if not report_path.is_file():
             parser.error(f"Required dataset report not found: {report_path}")
@@ -94,6 +97,17 @@ def main():
         train_text = corpus
         validation_text = validation_path.read_text(encoding="utf-8")
         validation_source = str(validation_path)
+        if dataset_report is not None:
+            for data_path, text_value, field in (
+                (training_path, train_text, "train_sha256"),
+                (validation_path, validation_text, "validation_sha256"),
+            ):
+                expected = dataset_report.get(field)
+                if not isinstance(expected, str) or len(expected) != 64:
+                    parser.error(f"Required dataset report has no valid {field}")
+                actual = hashlib.sha256(text_value.encode("utf-8")).hexdigest()
+                if actual != expected:
+                    parser.error(f"Dataset fingerprint mismatch for {data_path}")
     else:
         try:
             train_text, validation_text = split_text_for_validation(corpus)
