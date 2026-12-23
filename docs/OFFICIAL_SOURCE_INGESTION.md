@@ -70,6 +70,21 @@ The current implementation only discovers same-host links; it does not claim
 to extract those table fields. Page structure may change, so monitor candidate
 counts and review source health before relying on this adapter.
 
+
+## BPSC source adapter
+
+The BPSC adapter exposes `POST /api/v1/sources/bpsc/discover` and uses only
+the BPSC `discovery_url` already recorded in the official-source registry.
+It does not accept a caller-supplied URL. The configured URL is checked against
+the exact HTTPS host allow-list before the bounded downloader fetches it.
+
+The response contains same-host document-link candidates and page provenance.
+Candidates are not downloaded, parsed into vacancy facts, stored, approved or
+published automatically. A human reviewer must verify the primary notice and
+submit field-level evidence through the authenticated review API. Non-HTML
+responses are rejected. The adapter does not crawl beyond the single registered
+listing page or follow application/login flows.
+
 ## Requirements before enabling scheduled or bulk ingestion
 
 The bounded fetcher only downloads one explicitly supplied URL. It does not discover links, schedule crawls, persist documents, or parse notices. Review [the downloader security notes](SAFE_OFFICIAL_DOCUMENT_FETCHER.md) before extending it.
