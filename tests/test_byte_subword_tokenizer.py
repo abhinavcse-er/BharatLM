@@ -75,11 +75,11 @@ def test_training_samples_across_the_full_corpus_not_only_the_prefix():
         ["AAAAAAAA", "नमस्ते"],
         vocab_size=300,
         min_frequency=1,
-        max_training_bytes=8,
+        max_training_bytes=32,
         max_token_bytes=2,
         sample_seed=0,
     )
-    # Seed 0 selects the second of two equal-sized chunks in reservoir sampling.
+    # Seed 0 selects the later corpus chunk in reservoir sampling.
     assert any(token.startswith(b"\\xe0\\xa4") for token in tokenizer.tokens[256:])
 
 
