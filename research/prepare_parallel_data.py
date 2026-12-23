@@ -4,6 +4,7 @@ import argparse, csv, hashlib, json, re, unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 from research.prepare_data import ALLOWED_LICENSES
 
 REQUIRED_COLUMNS = {"source_id", "en", "hi"}
@@ -15,6 +16,8 @@ def normalize_sentence(value: str) -> str:
 
 def _load_sources(manifest_path: Path) -> dict[str, dict]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("Source manifest must be a JSON object")
     if manifest.get("schema_version") != 1 or not isinstance(manifest.get("sources"), list):
         raise ValueError("Source manifest requires schema_version=1 and a sources list")
     sources = {}
@@ -32,8 +35,11 @@ def _load_sources(manifest_path: Path) -> dict[str, dict]:
         for key in ("title", "url", "license", "license_url", "attribution"):
             if not isinstance(source[key], str) or not source[key].strip():
                 raise ValueError(f"{sid}: {key} must be a non-empty string")
-        if not source["url"].startswith("https://") or not source["license_url"].startswith("https://"):
-            raise ValueError(f"{sid}: source and license URLs must use HTTPS")
+        for key in ("url", "license_url"):
+            parsed = urlsplit(source[key])
+            if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                    or any(char.isspace() for char in source[key])):
+                raise ValueError(f"{sid}: {key} must be a valid HTTPS URL with a host")
         license_name = source["license"].upper()
         if license_name not in ALLOWED_LICENSES:
             raise ValueError(f"{sid}: license not approved for training: {source['license']}")
