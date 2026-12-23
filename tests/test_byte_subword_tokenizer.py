@@ -63,3 +63,8 @@ def test_invalid_training_options_are_rejected(kwargs):
 def test_empty_training_data_is_rejected():
     with pytest.raises(ValueError, match="empty"):
         ByteSubwordTokenizer.train(["", ""])
+
+
+def test_decode_handles_incomplete_generated_utf8_bytes_without_crashing():
+    tokenizer = ByteSubwordTokenizer.train(["hello world"], vocab_size=300)
+    assert tokenizer.decode([255]) == "�"
