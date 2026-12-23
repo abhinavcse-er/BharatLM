@@ -22,6 +22,14 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
     validation_path = tmp_path / "validation.txt"
     train_path.write_text(train_text, encoding="utf-8")
     validation_path.write_text(validation_text, encoding="utf-8")
+    dataset_report_path = tmp_path / "dataset_report.json"
+    dataset_report_path.write_text(json.dumps({
+        "training_eligible": True,
+        "sample_mode": False,
+        "dataset_sha256": "a" * 64,
+        "train_sha256": hashlib.sha256(train_text.encode("utf-8")).hexdigest(),
+        "validation_sha256": hashlib.sha256(validation_text.encode("utf-8")).hexdigest(),
+    }), encoding="utf-8")
 
     base_checkpoint = tmp_path / "base.pt"
     pretrain_metrics = tmp_path / "pretrain.json"
@@ -29,6 +37,7 @@ def test_v2_pretrain_sft_and_deterministic_chat_eval_smoke(tmp_path, monkeypatch
         "research.train",
         "--data", str(train_path),
         "--validation-data", str(validation_path),
+        "--require-dataset-report",
         "--steps", "2",
         "--batch-size", "2",
         "--block-size", "64",
