@@ -12,6 +12,7 @@ import random
 import torch
 
 from research.byte_subword_tokenizer import ByteSubwordTokenizer
+from research.byte_tokenizer import ByteBPETokenizer
 from research.data_split import split_text_for_validation
 from research.model import BharatLM
 from research.schedule import warmup_cosine_lr
@@ -36,7 +37,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--block-size", type=int, default=32)
     parser.add_argument("--vocab-size", type=int, default=512)
-    parser.add_argument("--tokenizer", choices=("bpe", "char", "byte-subword"), default="bpe")
+    parser.add_argument("--tokenizer", choices=("bpe", "char", "byte-bpe", "byte-subword"), default="bpe")
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--weight-decay", type=float, default=0.1)
     parser.add_argument("--warmup-steps", type=int, default=50)
@@ -54,6 +55,10 @@ def main():
 
     if min(args.steps, args.batch_size, args.block_size, args.eval_interval, args.eval_batches) < 1:
         parser.error("steps, batch-size, block-size, eval-interval and eval-batches must be positive")
+    if args.tokenizer == "byte-bpe" and args.vocab_size < 256:
+        parser.error("--vocab-size must be at least 256 for byte-bpe")
+    if args.tokenizer == "byte-subword" and args.vocab_size < 263:
+        parser.error("--vocab-size must be at least 263 for byte-subword")
     if args.vocab_size < 4 or args.d_model < 1 or args.n_heads < 1 or args.n_layers < 1:
         parser.error("vocab-size, d-model, n-heads and n-layers must be positive (vocab-size >= 4)")
     if args.d_model % args.n_heads:
@@ -119,6 +124,8 @@ def main():
     # for BPE rather than leaking into the learned vocabulary.
     if args.tokenizer == "byte-subword":
         tokenizer = ByteSubwordTokenizer.train([train_text], vocab_size=args.vocab_size)
+    elif args.tokenizer == "byte-bpe":
+        tokenizer = ByteBPETokenizer.train(train_text, vocab_size=args.vocab_size)
     elif args.tokenizer == "bpe":
         tokenizer = BPETokenizer.train(train_text, vocab_size=args.vocab_size)
     else:
@@ -218,11 +225,13 @@ def main():
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    tokenizer_path = output.with_suffix(
-        ".byte-tokenizer.json" if args.tokenizer == "byte-subword"
-        else ".tokenizer.json" if args.tokenizer == "bpe"
-        else ".vocab.json"
-    )
+    tokenizer_suffix = {
+        "bpe": ".tokenizer.json",
+        "char": ".vocab.json",
+        "byte-bpe": ".bytebpe.json",
+        "byte-subword": ".byte-tokenizer.json",
+    }[args.tokenizer]
+    tokenizer_path = output.with_suffix(tokenizer_suffix)
     tokenizer.save(tokenizer_path)
     training_metadata = {
         "steps": args.steps,
