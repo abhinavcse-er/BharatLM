@@ -34,7 +34,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--block-size", type=int, default=32)
     parser.add_argument("--vocab-size", type=int, default=512)
-    parser.add_argument("--tokenizer", choices=("bpe", "char"), default="bpe")
+    parser.add_argument("--tokenizer", choices=("bpe", "char", "byte-bpe"), default="bpe")
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--weight-decay", type=float, default=0.1)
     parser.add_argument("--warmup-steps", type=int, default=50)
@@ -102,11 +102,12 @@ def main():
 
     # Fit tokenizer on training text only. Validation-only characters become <unk>
     # for BPE rather than leaking into the learned vocabulary.
-    tokenizer = (
-        BPETokenizer.train(train_text, vocab_size=args.vocab_size)
-        if args.tokenizer == "bpe"
-        else CharTokenizer(train_text)
-    )
+    if args.tokenizer == "byte-bpe":
+        tokenizer = ByteBPETokenizer.train(train_text, vocab_size=args.vocab_size)
+    elif args.tokenizer == "bpe":
+        tokenizer = BPETokenizer.train(train_text, vocab_size=args.vocab_size)
+    else:
+        tokenizer = CharTokenizer(train_text)
     train_ids = torch.tensor(tokenizer.encode(train_text), dtype=torch.long)
     val_ids = torch.tensor(tokenizer.encode(validation_text), dtype=torch.long)
 
@@ -202,9 +203,12 @@ def main():
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    tokenizer_path = output.with_suffix(
-        ".tokenizer.json" if args.tokenizer == "bpe" else ".vocab.json"
-    )
+    tokenizer_suffix = {
+        "bpe": ".tokenizer.json",
+        "char": ".vocab.json",
+        "byte-bpe": ".bytebpe.json",
+    }[args.tokenizer]
+    tokenizer_path = output.with_suffix(tokenizer_suffix)
     tokenizer.save(tokenizer_path)
     training_metadata = {
         "steps": args.steps,
