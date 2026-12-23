@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from research.byte_subword_tokenizer import ByteSubwordTokenizer
 from research.model import BharatLM
 from research.tokenizer import BPETokenizer, CharTokenizer
 
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKPOINT = Path(os.getenv("BHARATLM_CHECKPOINT", str(ROOT / "models/latest/bharatlm_dataset_v1.pt")))
 ALLOWED_ORIGIN = os.getenv("BHARATLM_ALLOWED_ORIGIN", "https://abhinavcse-er.github.io")
 _model: BharatLM | None = None
-_tokenizer: BPETokenizer | CharTokenizer | None = None
+_tokenizer: BPETokenizer | CharTokenizer | ByteSubwordTokenizer | None = None
 _model_info: dict = {}
 _load_error: str | None = None
 _rate_lock = threading.Lock()
@@ -45,6 +46,7 @@ class GenerateRequest(BaseModel):
     max_new_tokens: int = Field(default=48, ge=1, le=80)
     temperature: float = Field(default=0.8, gt=0.05, le=1.5)
     top_k: int = Field(default=40, ge=1, le=100)
+    do_sample: bool = True
 
 
 def load_checkpoint() -> None:
@@ -64,8 +66,17 @@ def load_checkpoint() -> None:
             tokenizer = BPETokenizer.load(tokenizer_path)
         elif tokenizer_type == "char":
             tokenizer = CharTokenizer.load(tokenizer_path)
+        elif tokenizer_type == "byte-subword":
+            tokenizer = ByteSubwordTokenizer.load(tokenizer_path)
         else:
             raise ValueError(f"Unsupported tokenizer type: {tokenizer_type}")
+
+        checkpoint_vocab_size = checkpoint.get("vocab_size")
+        if checkpoint_vocab_size != tokenizer.vocab_size:
+            raise ValueError(
+                "Checkpoint/tokenizer vocabulary mismatch: "
+                f"checkpoint={checkpoint_vocab_size}, tokenizer={tokenizer.vocab_size}"
+            )
 
         config = checkpoint.get("model_config")
         if config is None:
@@ -155,7 +166,11 @@ def generate(body: GenerateRequest, request: Request) -> dict:
     start = torch.tensor([context_ids], dtype=torch.long)
     with torch.inference_mode():
         result = _model.generate(
-            start, body.max_new_tokens, body.temperature, top_k=body.top_k
+            start,
+            body.max_new_tokens,
+            body.temperature,
+            top_k=body.top_k if body.do_sample else None,
+            do_sample=body.do_sample,
         )[0].tolist()
 
     generated_ids = result[len(context_ids):]
@@ -171,7 +186,8 @@ def generate(body: GenerateRequest, request: Request) -> dict:
         "prompt_truncated": prompt_truncated,
         "model": "BharatLM educational Hindi-English Transformer",
         "tokenizer": _model_info.get("tokenizer", _model_info.get("tokenizer_type", "unknown")),
-        "top_k": body.top_k,
+        "top_k": body.top_k if body.do_sample else None,
+        "do_sample": body.do_sample,
         "warning": (
             "Experimental output only. This small model can produce gibberish and is not "
             "a reliable assistant."
