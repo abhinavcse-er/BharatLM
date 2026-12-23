@@ -156,6 +156,16 @@ The eligibility engine returns `needs_review` whenever a notice contains additio
 
 Job records must be sourced and verified; the initial version does not invent vacancies.
 
+## BharatLM V2 quality work
+
+The V2 research pipeline adds:
+- A lossless UTF-8 byte-fallback subword tokenizer (`research/byte_subword_tokenizer.py`) so unseen Hindi/Unicode characters are never mapped to an unknown token.
+- License/provenance-aware conversation preparation (`research/prepare_sft_data.py`).
+- Assistant-response-only supervised fine-tuning (`research/train_sft.py`).
+- Deterministic fixed-prompt output evaluation with human-review fields (`research/evaluate_chat.py` and `data/evaluation/v2/prompts.jsonl`).
+
+See [BharatLM V2 training and evaluation](docs/BHARATLM_V2_TRAINING.md) for source formats, commands, GPU requirements and acceptance criteria. These are pipeline improvements, not evidence that a new checkpoint is already accurate. The current V1 checkpoint remains an educational baseline.
+
 ## Repository layout
 
 - `app/` — API, schemas, conservative eligibility rules, official-source allow-list and notice-provenance gate.
@@ -163,9 +173,9 @@ Job records must be sourced and verified; the initial version does not invent va
 - `data/evaluation/candidates/` — source-linked notice extraction seeds awaiting human review; never treated as live vacancies.
 - `docs/NOTICE_REVIEW_WORKFLOW.md` — evidence, review and freshness requirements before any notice can be considered publishable.
 - `tests/` — automated API, eligibility, tokenizer and model tests.
-- `research/` — Wikidata dataset builder, BPE/character tokenizers, Transformer, training, generation and corpus preparation.
+- `research/` — dataset builders, BPE/byte-subword/character tokenizers, Transformer, pretraining, assistant-only SFT, generation and evaluation.
 - `data/` — tiny training smoke corpus, source manifest, [Dataset v1 plan](data/DATASET_V1.md) and [dataset guide](data/DATASET_GUIDE.md).
-- `docs/` — [official-source ingestion safeguards](docs/OFFICIAL_SOURCE_INGESTION.md), [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
+- `docs/` — [BharatLM V2 training and evaluation](docs/BHARATLM_V2_TRAINING.md), [official-source ingestion safeguards](docs/OFFICIAL_SOURCE_INGESTION.md), [branch protection setup](docs/BRANCH_PROTECTION.md) and [dependency security policy](docs/DEPENDENCY_SECURITY.md).
 - `.github/workflows/` — Tests, CodeQL, Scorecard, pip-audit, dataset build, dataset training, and legacy smoke training/evaluation.
 
 ## Safety and privacy
