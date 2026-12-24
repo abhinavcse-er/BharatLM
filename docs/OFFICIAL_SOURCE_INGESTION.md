@@ -85,6 +85,30 @@ submit field-level evidence through the authenticated review API. Non-HTML
 responses are rejected. The adapter does not crawl beyond the single registered
 listing page or follow application/login flows.
 
+
+## SSC source adapter
+
+The SSC adapter exposes `POST /api/v1/sources/ssc/discover` and uses the
+fixed official Notice Board page:
+
+- `https://ssc.gov.in/home/notice-board`
+
+It does not accept a caller-supplied URL. The URL is checked against the
+registered exact HTTPS host allow-list before the bounded downloader fetches
+the page. The endpoint returns same-host document-link candidates with page
+provenance; candidates remain unapproved and are never published automatically.
+A human reviewer must inspect the primary notice, later corrigenda and
+field-level evidence through the authenticated review workflow.
+
+The adapter intentionally does not infer whether a notice is a vacancy
+advertisement, result, answer key, admit-card update or corrigendum. The
+SSC notice board contains all of these notice types, so link discovery is
+only a candidate-generation step. A later notice classifier must preserve
+the original notice title/date and must not mark every PDF as an open vacancy.
+Non-HTML responses are rejected; the endpoint does not crawl pagination or
+application/login flows.
+
+
 ## Requirements before enabling scheduled or bulk ingestion
 
 The bounded fetcher only downloads one explicitly supplied URL. It does not discover links, schedule crawls, persist documents, or parse notices. Review [the downloader security notes](SAFE_OFFICIAL_DOCUMENT_FETCHER.md) before extending it.
