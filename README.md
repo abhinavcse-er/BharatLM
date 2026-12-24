@@ -96,6 +96,20 @@ After the dataset build succeeds, the training workflow automatically downloads 
 
 **Scope note:** these are aligned labels and entity descriptions for the same Wikidata item, not guaranteed literal translations or parallel sentence data. This is a small research subset, not a large language corpus or a production-ready foundation model. Source review is AI-assisted and is not represented as human legal sign-off.
 
+### Restore the exact Dataset v1 files locally
+
+The generated corpus is intentionally stored as a GitHub Actions artifact, not committed to the repository. Therefore, a fresh clone does not contain `artifacts/dataset/`; this is expected and does not mean the checkpoint is missing. Dataset artifacts have a limited retention period (30 days).
+
+To restore the dataset used by a checkpoint, install and authenticate the [GitHub CLI](https://cli.github.com/), then run this from the repository root in Windows PowerShell:
+
+```powershell
+.scriptsestore_dataset.ps1 -RunId 51352388041
+```
+
+The script downloads the `bharatlm-dataset-v1` artifact from that workflow run and verifies the dataset fingerprint against `models/latest/training_metrics.json`, then verifies the exact UTF-8 train and validation file hashes before placing the files in `artifacts/dataset/`. It refuses to overwrite an existing directory or accept a mismatched artifact.
+
+If that run's artifact has expired, open the [Build BharatLM Dataset v1 workflow](https://github.com/abhinavcse-er/BharatLM/actions/workflows/build-dataset-v1.yml), run it again, and use the new successful run ID. A newly built dataset may have a different fingerprint; it must not be paired with an older checkpoint unless the fingerprints match.
+
 ## Run and train directly from GitHub (no local PC setup)
 
 You do not need to install Python or PyTorch on your own computer for the repository's smoke-training workflow.
