@@ -1,28 +1,37 @@
-# Kaggle benchmark evaluation
+# Kaggle GPU training and benchmark evaluation
 
-Open `notebooks/BharatLM_Kaggle_Benchmark.ipynb` in Kaggle (or upload the notebook to Kaggle). Enable **Internet** and **GPU** in Notebook settings.
+Open `notebooks/BharatLM_Kaggle_Benchmark.ipynb` in Kaggle. Enable **Internet** and **GPU** in Notebook settings. Add a Kaggle secret named `GH_TOKEN` with GitHub Actions read access; never paste the token into a notebook cell.
 
-## What it runs
+## Verified data flow
 
-- Downloads the latest successful `bharatlm-dataset-v1-model` GitHub Actions artifact.
-- Uses a Kaggle secret named `GH_TOKEN` to access GitHub Actions artifacts. The token needs read access to Actions artifacts (`actions:read`); do not paste it into notebook cells.
-- Loads the native PyTorch checkpoint using `research/lm_eval_bharatlm.py`.
-- Runs EleutherAI `lm-evaluation-harness` zero-shot on ARC-Easy, HellaSwag and SciQ (100 examples per task by default).
-- Records English, Hindi and Hinglish generation samples, latency, GPU details, checkpoint metrics and harness results.
-- Writes `/kaggle/working/bharatlm_kaggle_evaluation.json`.
+- Source workflow: `.github/workflows/build-dataset-v1.yml`.
+- Artifact name: `bharatlm-dataset-v1`.
+- Artifact files: `train.txt`, `validation.txt`, and `dataset_report.json` (inside the processed output directory).
+- The notebook verifies `training_eligible=true`, `sample_mode=false`, and then the training script validates the train/validation SHA-256 values in the report.
 
-## Important limitations
+The dataset artifact is **not** a model checkpoint. The notebook trains a fresh Kaggle GPU checkpoint from it.
 
-This is an initial reproducible baseline, not an official leaderboard submission. The current BharatLM checkpoint is an educational model trained on a small bilingual Wikidata entity-description corpus. Its context window is 32 tokens; the adapter truncates long prompts to the supported context. Scores are therefore not directly comparable with modern foundation models that use much longer contexts and instruction tuning.
+## Training configuration
 
-The native adapter is experimental. Before publishing comparisons, validate its log-likelihood implementation against a known reference implementation. The initial task set is English-only. Hindi/Indic standardized evaluation is a separate next phase; AI4Bharat's Indic-LLM-Eval-Suite includes benchmarks such as IndicIFEval, MILU and other Indic tasks, but task-specific setup and compatible scoring are required.
+- Context length: 128 tokens (up from the previous 32-token baseline).
+- Architecture: d_model=64, 4 attention heads, 2 layers.
+- Tokenizer: existing BPE, vocabulary target 512.
+- Steps: 3,000; batch size 16; evaluation every 200 steps.
+- Output: `models/kaggle/bharatlm_128.pt` and `models/kaggle/training_metrics.json`.
+
+The model uses learned absolute positional embeddings and a fixed causal mask. Therefore a 128-token model must be trained with `block_size=128`; the old 32-token checkpoint cannot simply be relabeled as 128.
+
+## Evaluation
+
+The notebook runs EleutherAI `lm-evaluation-harness` zero-shot on ARC-Easy, HellaSwag and SciQ, limited to 100 examples per task for an initial smoke run. It also records English, Hindi and Hinglish generation probes and per-prompt latency. The JSON report is written to `/kaggle/working/bharatlm_kaggle_evaluation.json`.
+
+## Limitations and interpretation
+
+This is a reproducible engineering baseline, not an official leaderboard submission. A 128-token context still truncates longer prompts; scores are not directly comparable with modern foundation models. The current corpus is a small bilingual entity-description subset. More context does not guarantee better generation quality. Compare validation loss, held-out generation quality and benchmark results against the previous checkpoint before claiming improvement.
+
+Hindi/Hinglish probes are qualitative only. A standardized Indic benchmark suite is a separate phase. No Kaggle execution or benchmark scores are claimed by this PR; the notebook must be run on a Kaggle GPU before results exist.
 
 ## References
 
 - EleutherAI lm-evaluation-harness: https://github.com/EleutherAI/lm-evaluation-harness
 - AI4Bharat Indic-LLM-Eval-Suite: https://github.com/AI4Bharat/indic-llm-eval-suite
-- AI4Bharat suite overview: https://ai4bharat.github.io/indic-llm-eval-suite-blog/
-
-## Run policy
-
-Start with the default 100-example smoke run. If it completes, change LIMIT = 100 to LIMIT = None for the full selected task splits. Preserve task names, few-shot count, harness version and model checkpoint when comparing future runs.
