@@ -25,8 +25,8 @@ def test_prepare_pairs_and_document_split(tmp_path):
     report=prepare_parallel_data(t,m,tmp_path/"out",validation_ratio=.25,seed=3)
     assert report["valid_unique_pairs"]==4 and report["train_pairs"]>0 and report["validation_pairs"]>0
     assert report["training_eligible"] is True and len(report["dataset_sha256"])==64
-    assert "महात्मा गांधी" in (tmp_path/"out/train.jsonl").read_text()+(tmp_path/"out/validation.jsonl").read_text()
-    assert "Translate English to Hindi." in (tmp_path/"out/train.txt").read_text()
+    assert "महात्मा गांधी" in (tmp_path/"out/train.jsonl").read_text(encoding="utf-8")+(tmp_path/"out/validation.jsonl").read_text(encoding="utf-8")
+    assert "Translate English to Hindi." in (tmp_path/"out/train.txt").read_text(encoding="utf-8")
 
 def test_rejects_noncommercial_license(tmp_path):
     m=_manifest(tmp_path/"sources.json","CC-BY-NC-4.0")
