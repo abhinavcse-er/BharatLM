@@ -6,6 +6,7 @@ __pycache__/
 data/private/
 data/cache/
 checkpoints/
+artifacts/
 *.pt
 *.pth
 .DS_Store
