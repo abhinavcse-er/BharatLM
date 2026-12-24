@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "dataset_version": "1.0.0",
+  "sources": [
+    {
+      "source_id": "replace-with-reviewed-source-id",
+      "title": "Exact upstream dataset or component name",
+      "url": "https://publisher.example/dataset",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Exact attribution required by the upstream license",
+      "reviewed_for_ml": false,
+      "commercial_use_allowed": false,
+      "privacy_reviewed": false,
+      "contains_personal_data": true
+    }
+  ]
+}
