@@ -163,3 +163,29 @@ The search/page evidence is a discovery aid only. It is not a vacancy feed,
 does not validate vacancy counts or eligibility, and does not supersede the
 original notification or later corrigenda. No vacancy records or registry
 verification dates were changed as part of this snapshot.
+
+## Public source recheck — 25 December 2026
+
+This is a dated discovery snapshot from the linked public official pages. It is not a human registry sign-off, does not update `last_verified_on`, and does not create or approve vacancy records.
+
+| Official source | Latest relevant item visible in this recheck | Interpretation / next action |
+|---|---|---|
+| UPSC Active Examinations | Page reports last updated 24 Dec 2026. It lists CDS (I) 2027 and NDA/NA (I) 2027 with an application deadline of 24 Dec 2026, 6:00 PM, and CBI (DSP) LDCE 2027 with a deadline of 5 Jan 2027, 6:00 PM. | These are examination-cycle rows, not automatically job vacancies. Verify each original notification and deadline before presenting any action. |
+| UPSC Recruitment Advertisements (CMS host) | The separate official CMS advertisements page shows Advertisement No. 16/2026 uploaded 24 Dec 2026, alongside No. 15/2026. | The CMS host is not currently in the adapter allow-list. Do not fetch or ingest it through the adapter until its official relationship, redirect behavior, document hosts and application links receive a separate security review. |
+| IBPS PO/MT XVI | The official programme page lists a corrigendum and updated vacancies dated 24 Dec 2026. | Treat both as updates to the original CRP-PO/MT-XVI notice; preserve the notice chain and review the updated vacancy document before changing any structured job facts. |
+| IBPS Specialist Officer XVI | The official programme page lists a corrigendum and updated vacancies dated 24 Dec 2026. | Treat as linked updates, not new standalone vacancies; require original-notice linkage and field-level review. |
+| IBPS CRP Updates | The central updates page shows CRP-CSA-XVI corrigendum and updated vacancies dated 23 Dec 2026. | Retain the 23 Dec notice chain and verify the primary programme page/document before any record change. |
+| BPSC | Official announcements show a 23 Dec 2026 interview-program item (Advt. 90/2025) and a 22 Dec 2026 72nd CCE notice. | These are notice/update candidates, not proof of a newly open application window. Review the original BPSC notice and any related corrigenda. |
+| SSC Notice Board | The latest items surfaced in this recheck are dated 9 Dec 2026 and earlier. | No newer notice was established by this search. Recheck the official page directly before any source-health or registry-date change. |
+
+Official discovery links:
+
+- UPSC Active Examinations: https://www.upsc.gov.in/active-examinations/
+- UPSC CMS Recruitment Advertisements: https://cms.upsc.gov.in/advertisements/
+- IBPS PO/MT XVI: https://www.ibps.in/index.php/management-trainees-xvi/
+- IBPS Specialist Officers XVI: https://www.ibps.in/index.php/specialist-officers-xvi/
+- IBPS CRP Updates: https://www.ibps.in/index.php/crp-updates/
+- BPSC official announcements: https://bpsc.bihar.gov.in/
+- SSC Notice Board: https://ssc.gov.in/home/notice-board
+
+No source allow-list, host trust rule, vacancy record, deadline, or eligibility field was changed from these search observations. The next engineering step is a separately reviewed official-domain/redirect assessment for the UPSC CMS host and explicit corrigendum-chain ingestion tests for IBPS; neither should be treated as approved ingestion yet.
