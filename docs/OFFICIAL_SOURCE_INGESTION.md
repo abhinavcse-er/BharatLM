@@ -189,3 +189,27 @@ Official discovery links:
 - SSC Notice Board: https://ssc.gov.in/home/notice-board
 
 No source allow-list, host trust rule, vacancy record, deadline, or eligibility field was changed from these search observations. The next engineering step is a separately reviewed official-domain/redirect assessment for the UPSC CMS host and explicit corrigendum-chain ingestion tests for IBPS; neither should be treated as approved ingestion yet.
+
+
+## Public source recheck — 26 December 2026
+
+This dated source snapshot records newly published official material. It is discovery and extraction evidence only; it does not update the source registry's human-verification dates, create an approved job record, or authorize automatic publication.
+
+### UPSC Advertisement No. 16/2026
+
+- The official UPSC recruitment-advertisements listing shows Advertisement No. 16/2026 uploaded on 24 December 2026.
+- The official PDF states that the vacancies are published on 26 December 2026 and that applications open 14 January 2027 and close 3 February 2027 at 18:00.
+- The notice describes two posts: Junior Scientific Officer (Psychology), Railway Board (3 vacancies), and Veterinary Officer, Development Department, Government of NCT of Delhi (14 vacancies).
+- The Veterinary Officer notice explicitly lists 2 EWS vacancies and an upper age limit of 35 years for UR/EWS; it lists 40 years for SC and up to 10 years of PwBD relaxation. Its essential qualification includes a recognized veterinary qualification plus registration with a State Veterinary Council or Veterinary Council of India.
+- The Junior Scientific Officer (Psychology) notice lists 3 UR vacancies, an upper age limit of 30 years for UR, up to 10 years of PwBD relaxation, a Master's degree in Psychology and two years of specified practical experience.
+- The PDF states that eligibility in every respect is determined on the prescribed closing date. The complete notice and applicable instructions must be read before mapping this to a deterministic rule.
+
+The extraction candidate is stored at [`data/evaluation/candidates/upsc_advt_16_2026.json`](../data/evaluation/candidates/upsc_advt_16_2026.json). It includes printed-page evidence references and explicit constraints against conflating desirable experience with essential experience or treating the candidate as an approved vacancy. Its status is `source_extracted_pending_independent_human_review`; it must not be ingested as a live job or used as a gold human-reviewed benchmark until a reviewer independently checks the complete PDF and records approval.
+
+Official evidence:
+- UPSC advertisement listing: https://www.upsc.gov.in/advertisements/
+- UPSC Advertisement No. 16/2026 PDF: https://www.upsc.gov.in/uploads/2026/12/AdvtNo-16-2026-Engl-241226.pdf
+- PIB announcement dated 24 December 2026: https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2354783&lang=1&reg=1
+- IBPS official homepage also lists PO/MT XVI and Specialist Officer XVI corrigenda dated 24 December 2026, and the CSA-XVI corrigendum dated 23 December 2026: https://www.ibps.in/
+
+No host allow-list, source verification date, vacancy approval state, applicant data, or eligibility engine behavior was changed by this snapshot. The UPSC application portal remains an external official application destination; BharatLM must not automate identity verification, live-photo capture, OTP, CAPTCHA, payment or final submission.
