@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "fixture_id": "upsc-advt-16-2026",
+  "record_type": "official_notice_extraction_candidate",
+  "review_status": "source_extracted_pending_independent_human_review",
+  "authority": "Union Public Service Commission",
+  "advertisement_number": "16/2026",
+  "publication_date": "2026-12-26",
+  "source_url": "https://www.upsc.gov.in/uploads/2026/12/AdvtNo-16-2026-Engl-241226.pdf",
+  "listing_url": "https://www.upsc.gov.in/advertisements/",
+  "application_window": {
+    "opens": "2027-01-14",
+    "closes": "2027-02-03",
+    "closes_at_local_time": "18:00",
+    "portal": "https://upsconline.nic.in"
+  },
+  "eligibility_date_rule": "The notice states that eligibility in every respect is determined on the prescribed closing date; verify this against the complete notice before rule-engine ingestion.",
+  "evidence_convention": "Page numbers refer to the printed page numbers in the official PDF. Fields without explicit evidence must remain null rather than inferred.",
+  "vacancies": [
+    {
+      "vacancy_number": "26121601426",
+      "post": "Junior Scientific Officer (Psychology)",
+      "department": "Railway Board, Ministry of Railways",
+      "vacancies": 3,
+      "reservation": {
+        "UR": 3,
+        "PwBD_reserved": 1
+      },
+      "age": {
+        "UR_max_years": 30,
+        "PwBD_relaxation_up_to_years": 10
+      },
+      "essential_education": "Master's degree in Psychology from a recognized University or equivalent.",
+      "essential_experience": "Two years of practical experience in Psychology or specified intelligence/aptitude/personality testing and related occupational counselling/selection work.",
+      "desirable_experience": "Two years of experience in accident research.",
+      "evidence": [
+        {
+          "printed_page": 1,
+          "fields": [
+            "vacancy_number",
+            "post",
+            "department",
+            "vacancies",
+            "reservation",
+            "age",
+            "essential_education",
+            "essential_experience",
+            "desirable_experience"
+          ]
+        },
+        {
+          "printed_page": 8,
+          "fields": [
+            "application_window",
+            "eligibility_date_rule"
+          ]
+        }
+      ]
+    },
+    {
+      "vacancy_number": "26121602126",
+      "post": "Veterinary Officer",
+      "department": "Development Department, Government of NCT of Delhi",
+      "vacancies": 14,
+      "reservation": {
+        "UR": 9,
+        "EWS": 2,
+        "SC": 3
+      },
+      "age": {
+        "UR_EWS_max_years": 35,
+        "SC_max_years": 40,
+        "PwBD_relaxation_up_to_years": 10
+      },
+      "essential_education": "Recognized veterinary qualification included in the First or Second Schedule to the Indian Veterinary Council Act, 1984.",
+      "essential_registration": "Registration with a State Veterinary Council or Veterinary Council of India.",
+      "desirable_experience": "At least six months handling dairy/cattle/poultry duties.",
+      "evidence": [
+        {
+          "printed_page": 3,
+          "fields": [
+            "vacancy_number",
+            "post",
+            "department",
+            "vacancies",
+            "reservation"
+          ]
+        },
+        {
+          "printed_page": 4,
+          "fields": [
+            "age",
+            "essential_education",
+            "essential_registration",
+            "desirable_experience"
+          ]
+        },
+        {
+          "printed_page": 8,
+          "fields": [
+            "application_window",
+            "eligibility_date_rule"
+          ]
+        }
+      ]
+    }
+  ],
+  "extraction_constraints": [
+    "Do not infer that a vacancy is suitable for a candidate from this fixture alone.",
+    "Do not treat desirable experience as essential experience.",
+    "Do not apply PwBD relaxation or reservation without checking the post-specific suitability and reservation tables and required certification.",
+    "This fixture is not an approved/live job record; independent human review and field-level verification are required."
+  ]
+}
