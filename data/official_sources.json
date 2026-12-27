@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-11-30",
+  "updated_on": "2026-12-28",
   "policy": "These are curated official discovery entry points, not a live vacancy feed. The registry does not assert that any vacancy is open or eligible. Candidate notices require human review, a primary notice URL, and verification of dates and corrigenda before publication.",
   "sources": [
     {
@@ -9,10 +9,12 @@
       "authority": "Government of India",
       "source_type": "primary_recruitment_authority",
       "discovery_url": "https://ssc.gov.in/",
-      "allowed_document_hosts": ["ssc.gov.in"],
+      "allowed_document_hosts": [
+        "ssc.gov.in"
+      ],
       "ingestion_mode": "manual_review_only",
-      "last_verified_on": "2026-11-30",
-      "verification_note": "Official GoI portal with a notice board and examination information. Only documents hosted on this exact domain are accepted by the initial allow-list."
+      "last_verified_on": "2026-12-28",
+      "verification_note": "Official SSC notice board and tentative-vacancy pages were rechecked on 2026-12-28. The page includes examination notices and vacancy revisions; each underlying notice remains subject to primary-document review."
     },
     {
       "id": "upsc",
@@ -20,10 +22,12 @@
       "authority": "Government of India",
       "source_type": "primary_recruitment_authority",
       "discovery_url": "https://www.upsc.gov.in/exam-notification/",
-      "allowed_document_hosts": ["www.upsc.gov.in"],
+      "allowed_document_hosts": [
+        "www.upsc.gov.in"
+      ],
       "ingestion_mode": "manual_review_only",
-      "last_verified_on": "2026-11-30",
-      "verification_note": "Official UPSC examination-notification archive. Direct recruitment advertisements and any linked documents must be checked against the original notice."
+      "last_verified_on": "2026-12-28",
+      "verification_note": "Official UPSC recruitment advertisements listing was rechecked on 2026-12-28; Advertisement 16/2026 is listed with upload date 24-12-2026. Direct recruitment advertisements and linked PDFs still require primary-notice review."
     },
     {
       "id": "ibps",
@@ -31,10 +35,12 @@
       "authority": "Institute of Banking Personnel Selection",
       "source_type": "primary_recruitment_authority",
       "discovery_url": "https://www.ibps.in/index.php/crp-updates/",
-      "allowed_document_hosts": ["www.ibps.in"],
+      "allowed_document_hosts": [
+        "www.ibps.in"
+      ],
       "ingestion_mode": "manual_review_only",
-      "last_verified_on": "2026-11-30",
-      "verification_note": "Official Common Recruitment Process updates page. Candidate notices and corrigenda must be reviewed as a dated sequence."
+      "last_verified_on": "2026-12-28",
+      "verification_note": "Official IBPS CRP updates and recruitment listing pages were rechecked on 2026-12-28. Corrigenda and vacancy annexures must be reviewed as dated sequences; do not infer an applicant's eligibility from the listing page."
     },
     {
       "id": "bpsc",
@@ -42,7 +48,9 @@
       "authority": "Government of Bihar",
       "source_type": "primary_recruitment_authority",
       "discovery_url": "https://bpsc.bihar.gov.in/page/134/",
-      "allowed_document_hosts": ["bpsc.bihar.gov.in"],
+      "allowed_document_hosts": [
+        "bpsc.bihar.gov.in"
+      ],
       "ingestion_mode": "manual_review_only",
       "last_verified_on": "2026-11-30",
       "verification_note": "Official BPSC notification page. This state source is included as an initial Bihar-focused source; advertisement details and later corrigenda require manual verification."
@@ -53,7 +61,9 @@
       "authority": "Ministry of Information and Broadcasting, Government of India",
       "source_type": "government_publication",
       "discovery_url": "https://employmentnews.gov.in/",
-      "allowed_document_hosts": ["employmentnews.gov.in"],
+      "allowed_document_hosts": [
+        "employmentnews.gov.in"
+      ],
       "ingestion_mode": "manual_review_only",
       "last_verified_on": "2026-11-30",
       "verification_note": "Government-published employment journal used only as a secondary discovery source. Every vacancy must be traced to and verified against the issuing department or recruitment authority's primary notice."
@@ -64,10 +74,25 @@
       "authority": "Railway Recruitment Control Board, Ministry of Railways",
       "source_type": "official_directory",
       "discovery_url": "https://www.rrbcdg.gov.in/other-rrb.php",
-      "allowed_document_hosts": ["www.rrbcdg.gov.in"],
+      "allowed_document_hosts": [
+        "www.rrbcdg.gov.in"
+      ],
       "ingestion_mode": "manual_review_only",
       "last_verified_on": "2026-11-30",
       "verification_note": "Official directory of regional RRB websites. This directory is not itself a vacancy feed; each regional RRB host must be independently verified and added before its notices can be accepted."
+    },
+    {
+      "id": "ibps-ongoing-recruitments",
+      "name": "IBPS Other Ongoing Recruitments listing",
+      "authority": "Institute of Banking Personnel Selection (listing platform; individual recruiting organizations remain the issuing authorities)",
+      "source_type": "official_discovery_platform",
+      "discovery_url": "https://www.ibps.in/recruitment/",
+      "allowed_document_hosts": [
+        "www.ibps.in"
+      ],
+      "ingestion_mode": "manual_review_only",
+      "last_verified_on": "2026-12-28",
+      "verification_note": "IBPS's Other Ongoing Recruitments page was rechecked on 2026-12-28 and lists dated openings and closing dates for several recruiting organizations. Use only as a discovery index. Before creating a candidate notice, locate and verify the original notice on the issuing bank/organization's official domain; do not treat IBPS as the appointing authority or infer post eligibility from this index."
     }
   ]
 }
