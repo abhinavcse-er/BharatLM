@@ -1,4 +1,5 @@
 [project]
+# Keep uv.lock in sync after changing pinned dependencies (run `uv lock`).
 name = "bharatlm"
 version = "0.1.0"
 description = "Educational Hindi-English language model and government vacancy assistant research"
