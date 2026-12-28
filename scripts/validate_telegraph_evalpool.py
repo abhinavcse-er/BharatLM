@@ -34,7 +34,7 @@ def validate_row(row: Any, line_number: int, expected_intent: str | None = None)
     if not isinstance(row, dict):
         return [f"line {line_number}: expected a JSON object"], warnings
 
-    label_kind = row.get("label_kind", "preference_pair")
+    label_kind = row.get("label_kind")
     if label_kind != "preference_pair":
         errors.append(
             f"line {line_number}: this validator currently supports "
