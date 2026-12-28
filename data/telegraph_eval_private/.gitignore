@@ -1,0 +1,6 @@
+# Raw evaluation prompts and answers must only be uploaded through the official flow.
+*.jsonl
+*.ndjson
+*.csv
+*.parquet
+!README.md
