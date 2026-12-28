@@ -42,6 +42,12 @@ class TelegraphEvalpoolValidatorTests(unittest.TestCase):
         errors, _ = validate_row(row, 1, "LLM_OUTPUT_EVALUATION_GENERAL")
         self.assertTrue(any("does not match expected" in e for e in errors))
 
+    def test_rejects_missing_intent_when_expected_intent_is_supplied(self):
+        row = valid_row()
+        del row["intent_id"]
+        errors, _ = validate_row(row, 1, "LLM_OUTPUT_EVALUATION_GENERAL")
+        self.assertTrue(any("intent_id None does not match expected" in e for e in errors))
+
     def test_detects_normalised_duplicate_prompts(self):
         first = valid_row("Check this Hindi-English output for accuracy and meaning.")
         second = valid_row("  Check   this Hindi-English output for accuracy and meaning.  ")
