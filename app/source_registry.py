@@ -19,6 +19,7 @@ ALLOWED_SOURCE_TYPES = {
     "primary_recruitment_authority",
     "government_publication",
     "official_directory",
+    "official_discovery_platform",
 }
 
 
