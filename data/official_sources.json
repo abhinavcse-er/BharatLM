@@ -85,7 +85,7 @@
       "id": "ibps-ongoing-recruitments",
       "name": "IBPS Other Ongoing Recruitments listing",
       "authority": "Institute of Banking Personnel Selection (listing platform; individual recruiting organizations remain the issuing authorities)",
-      "source_type": "official_discovery_platform",
+      "source_type": "official_directory",
       "discovery_url": "https://www.ibps.in/recruitment/",
       "allowed_document_hosts": [
         "www.ibps.in"
