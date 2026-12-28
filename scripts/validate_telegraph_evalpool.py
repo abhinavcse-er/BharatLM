@@ -74,7 +74,7 @@ def validate_row(row: Any, line_number: int, expected_intent: str | None = None)
         )
 
     intent_id = row.get("intent_id")
-    if expected_intent and intent_id and intent_id != expected_intent:
+    if expected_intent and intent_id != expected_intent:
         errors.append(
             f"line {line_number}: intent_id {intent_id!r} does not match "
             f"expected {expected_intent!r}"
