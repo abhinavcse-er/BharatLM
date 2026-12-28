@@ -13,10 +13,14 @@ from app.source_registry import (
 
 def test_checked_in_registry_has_unique_manual_review_sources():
     sources = load_source_registry()
-    assert len(sources) == 6
+    assert len(sources) == 7
     assert len({source.id for source in sources}) == len(sources)
     assert all(source.ingestion_mode == "manual_review_only" for source in sources)
-    assert all(source.last_verified_on == date(2026, 11, 30) for source in sources)
+    by_id = {source.id: source for source in sources}
+    assert by_id["ssc"].last_verified_on == date(2026, 12, 28)
+    assert by_id["upsc"].last_verified_on == date(2026, 12, 28)
+    assert by_id["ibps"].last_verified_on == date(2026, 12, 28)
+    assert by_id["bpsc"].last_verified_on == date(2026, 11, 30)
 
 
 @pytest.mark.parametrize(
