@@ -1,6 +1,6 @@
 # BharatLM × Telegraph: bilingual LLM evaluation contribution
 
-**Target intent:** \`LLM_OUTPUT_EVALUATION_GENERAL\`  
+**Target intent:** `LLM_OUTPUT_EVALUATION_GENERAL`  
 **Mission:** [Model Economy — Issue #198](https://github.com/telegraphprotocol/bounties/issues/198)  
 **Track:** Evaluation Pool Material
 
@@ -18,29 +18,29 @@ The cases should evaluate the quality of a generated answer, not detect whether 
 
 ## Canonical contract
 
-The repository catalogue currently identifies \`LLM_OUTPUT_EVALUATION_GENERAL\` as a judgment Intent in the \`LLM_OUTPUT_EVALUATION\` family. Its request fields are \`task\` and \`output\`; its answer fields are \`rating\`, \`score\`, \`strengths\` and \`errors\`.
+The repository catalogue currently identifies `LLM_OUTPUT_EVALUATION_GENERAL` as a judgment Intent in the `LLM_OUTPUT_EVALUATION` family. Its request fields are `task` and `output`; its answer fields are `rating`, `score`, `strengths` and `errors`.
 
 Before any upload, re-check the live node schema:
 
-\`\`\`powershell
+~~~powershell
 $node = "https://devnode.telegraphprotocol.com"
 $intent = "LLM_OUTPUT_EVALUATION_GENERAL"
 Invoke-RestMethod "$node/engine/v1/intents/$intent" |
   ConvertTo-Json -Depth 12
-\`\`\`
+~~~
 
 Do not infer that a catalogue entry alone proves the current node schema is usable.
 
 ## Row format and local checks
 
-The current pool format for a judgment preference pair is one JSON object per line with non-empty \`prompt\`, \`truth\`, \`chosen\`, \`rejected\`, and \`label_kind: preference_pair\`. The \`truth\` is the reference answer the judge should use; it is not a source URL.
+The current pool format for a judgment preference pair is one JSON object per line with non-empty `prompt`, `truth`, `chosen`, `rejected`, and `label_kind: preference_pair`. The `truth` is the reference answer the judge should use; it is not a source URL.
 
 Run the local structural validator:
 
-\`\`\`powershell
-python scripts/validate_telegraph_evalpool.py path\\to\\rows.jsonl --intent LLM_OUTPUT_EVALUATION_GENERAL
+~~~powershell
+python scripts/validate_telegraph_evalpool.py path\to\rows.jsonl --intent LLM_OUTPUT_EVALUATION_GENERAL
 python -m unittest tests.test_telegraph_evalpool_validator -v
-\`\`\`
+~~~
 
 The validator checks JSONL structure, required fields, text lengths, chosen/rejected distinction, truth/rejected distinction, duplicate prompts after NFC and whitespace normalisation, intent consistency and basic provenance URL shape. It also warns when the judge's documented prompt/truth read windows are exceeded and when provenance is marked synthetic/generated/LLM.
 
@@ -51,7 +51,7 @@ Local checks do **not** establish semantic correctness, source truth, live-pool 
 Before uploading:
 
 1. Confirm the exact live canonical Intent and request/response schema.
-2. Query \`GET /api/evalpool/status?intent_id=LLM_OUTPUT_EVALUATION_GENERAL\`; inspect the submitter minimum, existing row counts and pool composition.
+2. Query `GET /api/evalpool/status?intent_id=LLM_OUTPUT_EVALUATION_GENERAL`; inspect the submitter minimum, existing row counts and pool composition.
 3. Compare each candidate prompt against existing coverage. The node rejects prompts at 85% or higher similarity to an existing question.
 4. Keep raw evaluation rows and credentials out of this public repository.
 5. Use a contributor-controlled Ethereum key to sign the exact JSONL bytes (EIP-191) and upload through the official Anjoman flow. Never paste a private key into GitHub, a chat, or this repository.
