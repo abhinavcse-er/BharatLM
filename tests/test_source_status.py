@@ -8,17 +8,25 @@ from app.source_status import build_source_status_report
 
 
 def test_source_report_marks_recent_registry_reviews_fresh():
-    report = build_source_status_report(today=date(2026, 12, 12), max_age_days=30)
-    assert report["count"] == 6
+    checked_on = date(2026, 12, 28)
+    report = build_source_status_report(today=checked_on, max_age_days=30)
+    assert report["count"] == 7
     assert all(item["freshness"] == "fresh" for item in report["sources"])
-    assert all(item["age_days"] == 12 for item in report["sources"])
+    assert all(
+        item["age_days"] == (checked_on - date.fromisoformat(item["last_verified_on"])).days
+        for item in report["sources"]
+    )
     assert "does not confirm live portal availability" in report["disclaimer"]
 
 
 def test_source_report_marks_old_registry_reviews_stale():
-    report = build_source_status_report(today=date(2027, 1, 1), max_age_days=30)
+    checked_on = date(2027, 1, 28)
+    report = build_source_status_report(today=checked_on, max_age_days=30)
     assert all(item["freshness"] == "stale" for item in report["sources"])
-    assert all(item["age_days"] == 32 for item in report["sources"])
+    assert all(
+        item["age_days"] == (checked_on - date.fromisoformat(item["last_verified_on"])).days
+        for item in report["sources"]
+    )
 
 
 def test_source_report_does_not_treat_future_review_date_as_fresh():
@@ -37,9 +45,10 @@ def test_source_status_endpoint_is_read_only_and_available():
     response = TestClient(app).get("/api/v1/sources")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 6
+    assert payload["count"] == 7
     assert {item["id"] for item in payload["sources"]} == {
-        "ssc", "upsc", "ibps", "bpsc", "employment-news", "rrb-directory"
+        "ssc", "upsc", "ibps", "bpsc", "employment-news", "rrb-directory",
+        "ibps-ongoing-recruitments",
     }
 
 
