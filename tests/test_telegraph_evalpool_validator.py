@@ -30,6 +30,12 @@ class TelegraphEvalpoolValidatorTests(unittest.TestCase):
         errors, _ = validate_row(row, 1)
         self.assertTrue(any("chosen and rejected must differ" in e for e in errors))
 
+    def test_rejects_missing_label_kind(self):
+        row = valid_row()
+        del row["label_kind"]
+        errors, _ = validate_row(row, 1)
+        self.assertTrue(any("label_kind" in e for e in errors))
+
     def test_rejects_missing_truth(self):
         row = valid_row()
         del row["truth"]
