@@ -37,8 +37,8 @@ def validate_row(row: Any, line_number: int, expected_intent: str | None = None)
     label_kind = row.get("label_kind")
     if label_kind != "preference_pair":
         errors.append(
-            f"line {line_number}: this validator currently supports "
-            "preference_pair rows only"
+            f"line {line_number}: label_kind must be 'preference_pair'; "
+            "this validator currently supports preference_pair rows only"
         )
         return errors, warnings
 
