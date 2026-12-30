@@ -213,3 +213,23 @@ Official evidence:
 - IBPS official homepage also lists PO/MT XVI and Specialist Officer XVI corrigenda dated 24 December 2026, and the CSA-XVI corrigendum dated 23 December 2026: https://www.ibps.in/
 
 No host allow-list, source verification date, vacancy approval state, applicant data, or eligibility engine behavior was changed by this snapshot. The UPSC application portal remains an external official application destination; BharatLM must not automate identity verification, live-photo capture, OTP, CAPTCHA, payment or final submission.
+
+
+## Public source recheck — 31 December 2026
+
+This is a time-stamped discovery snapshot based on the public official pages checked on 31 December 2026. It is not a human registry sign-off, does not update `last_verified_on`, and does not create or approve vacancy records. Dates below are reproduced as displayed by the official discovery page; each primary recruiting authority's notice and any corrigendum must be checked before an actionable record is created.
+
+| Official source | Item visible in the 31 Dec recheck | Safe interpretation |
+|---|---|---|
+| IBPS — Other Ongoing Recruitments | The listing displays Bank of Maharashtra Generalist Officers (Scale II) and CRNSSBL Junior Officers (Clerical Grade) with an end date of 31 Dec 2026; RCF Various Posts with 2 Jan 2027; RCF Operator (Chemical) Trainee with 6 Jan 2027; RCF Officer (Finance) E1 Grade with 9 Jan 2027; NABARD Assistant Manager with 11 Jan 2027; IPPB Junior Associate / Assistant Manager with 10 Jan 2027; and Canara Bank contractual engagements with 14 Jan 2027. | IBPS is a discovery listing for notices issued by other organizations. Do not treat the listing as the primary notice or infer qualifications, age, category rules, vacancy totals or application status from this table alone. The two 31 Dec dates require same-day primary-notice checks. |
+| UPSC Advertisement No. 16/2026 | The official PDF says the application window opens 14 Jan 2027 and closes 3 Feb 2027 at 18:00. | This is a future application window as of this snapshot. Keep the existing extraction candidate pending independent human review; do not publish it as an approved vacancy. |
+| UPSC Advertisement No. 15/2026 | PIB's official announcement dated 14 Dec 2026 says the application window closes 1 Jan 2027. | The PIB announcement is a discovery pointer. Verify the complete UPSC advertisement and any later update before presenting eligibility or application instructions. |
+
+Official evidence checked:
+
+- IBPS Other Ongoing Recruitments: https://www.ibps.in/index.php/recruitment/
+- UPSC Advertisement No. 16/2026 PDF: https://www.upsc.gov.in/uploads/2026/12/AdvtNo-16-2026-Engl-241226.pdf
+- PIB announcement for UPSC Advertisement No. 16/2026, dated 24 Dec 2026: https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2354783&lang=1&reg=1
+- PIB announcement for UPSC Advertisement No. 15/2026, dated 14 Dec 2026: https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2349229&lang=1&reg=3
+
+No vacancy records, source allow-list entries, host trust rules, registry verification dates, or eligibility fields were changed from this public-page recheck. Search/page observations are not substitutes for primary-notice review. Applicant records and personal documents remain excluded from model-training data.
